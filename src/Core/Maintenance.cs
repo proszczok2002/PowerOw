@@ -21,13 +21,9 @@ internal static class Maintenance
             SecureDataDirectory();
             if (protection is bool guard)
                 new StartupEngine(StartupScope.Machine, new StateStore(StateStore.Location(StartupScope.Machine))).SetPaused(!guard);
-            if (logon is bool atSignIn)
-            {
-                Tasks.EnsureLogonTask();
-                Tasks.SetLogonEnabled(atSignIn);
-            }
-            RemoveLegacyRunEntry();
             Install();
+            Tasks.ConfigureLogon(logon);
+            RemoveLegacyRunEntry();
             return;
         }
         Stop();

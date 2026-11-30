@@ -70,7 +70,7 @@ $content = [Collections.Generic.List[string]]::new()
 $content.Add('[CustomMessages]')
 for ($i = 0; $i -lt $languageNames.Length; $i++) {
     foreach ($key in 'SetupUnsafePath','SetupProtectionError','SetupOccupiedPath','SetupExistingInstall','SetupOptions','StartWithWindows',
-        'EnableProtection','SetupAcceptTerms','SetupInstallProgress','UpdateProgressTitle') {
+        'EnableProtection','SetupAcceptTerms','SetupPreparingUpdate','SetupInstallProgress','UpdateProgressTitle') {
         $content.Add("$($languageNames[$i]).$key=$($messages[$key][$i + 1])")
     }
 }
@@ -95,5 +95,18 @@ $setup = Join-Path $output 'PowerOw-Setup.exe'
 Copy-Item -LiteralPath (Join-Path $build 'PowerOw-Setup.exe') -Destination $setup -Force
 $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
 [IO.File]::WriteAllText((Join-Path $output 'SHA256SUMS.txt'), "$hash  PowerOw-Setup.exe`r`n", [Text.Encoding]::ASCII)
+$manifest = [ordered]@{
+    tag_name = "v$Version"
+    draft = $false
+    prerelease = $false
+    body = [IO.File]::ReadAllText((Join-Path $root 'assets\ReleaseNotes.md'))
+    assets = @([ordered]@{
+        name = 'PowerOw-Setup.exe'
+        browser_download_url = "https://github.com/proszczok2002/PowerOw/releases/download/v$Version/PowerOw-Setup.exe"
+        size = (Get-Item -LiteralPath $setup).Length
+        digest = 'sha256:' + $hash.ToLowerInvariant()
+    })
+}
+[IO.File]::WriteAllText((Join-Path $output 'PowerOw-update.json'), ($manifest | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
 Get-Item -LiteralPath $setup | Select-Object FullName,Length
 Write-Output $hash

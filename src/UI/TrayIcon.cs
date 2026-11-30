@@ -46,10 +46,15 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
             Add();
     }
 
-    internal void Notify(string heading, string message, bool sound = false)
+    internal void EnsureAdded()
     {
         if (!added)
             Add();
+    }
+
+    internal void Notify(string heading, string message, bool sound = false)
+    {
+        EnsureAdded();
         if (!added)
             return;
         var data = Data(0x10 | 0x20);

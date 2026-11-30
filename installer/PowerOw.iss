@@ -352,28 +352,31 @@ var
   I, Margin, ContentWidth: Integer;
   Control: TControl;
 begin
-  WizardForm.Caption := CustomMessage('UpdateProgressTitle');
-  WizardForm.BorderStyle := bsDialog;
-  WizardForm.BorderIcons := [];
-  WizardForm.CenterOnShow := True;
-  WizardForm.ClientWidth := ScaleX(535);
-  WizardForm.ClientHeight := ScaleY(96);
-  Margin := ScaleX(15);
-  ContentWidth := WizardForm.ClientWidth - 2 * Margin;
-  ProgressText.Parent := WizardForm;
-  ProgressText.Font.Name := 'Segoe UI';
-  ProgressText.Font.Size := 10;
-  ProgressText.SetBounds(Margin, ScaleY(15), ContentWidth, ScaleY(30));
-  WizardForm.ProgressGauge.Parent := WizardForm;
-  WizardForm.ProgressGauge.SetBounds(Margin, ScaleY(58), ContentWidth, ScaleY(22));
-  ProgressText.TabOrder := 0;
-  WizardForm.ProgressGauge.TabOrder := 1;
+  if ProgressText.Parent <> WizardForm then
+  begin
+    WizardForm.Caption := CustomMessage('UpdateProgressTitle');
+    WizardForm.BorderStyle := bsDialog;
+    WizardForm.BorderIcons := [];
+    WizardForm.CenterOnShow := True;
+    WizardForm.ClientWidth := ScaleX(535);
+    WizardForm.ClientHeight := ScaleY(96);
+    Margin := ScaleX(15);
+    ContentWidth := WizardForm.ClientWidth - 2 * Margin;
+    ProgressText.Parent := WizardForm;
+    ProgressText.Font.Name := 'Segoe UI';
+    ProgressText.Font.Size := 10;
+    ProgressText.SetBounds(Margin, ScaleY(15), ContentWidth, ScaleY(30));
+    WizardForm.ProgressGauge.Parent := WizardForm;
+    WizardForm.ProgressGauge.SetBounds(Margin, ScaleY(58), ContentWidth, ScaleY(22));
+    ProgressText.TabOrder := 0;
+    WizardForm.ProgressGauge.TabOrder := 1;
+    WizardForm.FlipAndCenterIfNeeded(False, nil, False);
+  end;
   for I := 0 to WizardForm.ControlCount - 1 do
   begin
     Control := WizardForm.Controls[I];
     Control.Visible := (Control = ProgressText) or (Control = WizardForm.ProgressGauge);
   end;
-  WizardForm.FlipAndCenterIfNeeded(False, nil, False);
 end;
 
 procedure InitializeWizard;
@@ -390,11 +393,25 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  if CurPageID = wpInstalling then
+  if Updating and (CurPageID = wpPreparing) then
   begin
-    if Updating then CompactUpdateProgress;
+    CompactUpdateProgress;
+    ProgressText.Text := CustomMessage('SetupPreparingUpdate');
+    WizardForm.ProgressGauge.Style := npbstMarquee;
     WizardForm.ActiveControl := ProgressText;
-  end;
+  end
+  else if CurPageID = wpInstalling then
+  begin
+    if Updating then
+    begin
+      CompactUpdateProgress;
+      ProgressText.Text := Format(CustomMessage('SetupInstallProgress'), [0]);
+      WizardForm.ProgressGauge.Style := npbstNormal;
+    end;
+    WizardForm.ActiveControl := ProgressText;
+  end
+  else if Updating and (CurPageID = wpFinished) then
+    CompactUpdateProgress;
 end;
 
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);

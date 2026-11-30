@@ -116,6 +116,7 @@ internal sealed class DesktopSession : ApplicationContext
         bool scan = nextScan++ % 4 == 0;
         try
         {
+            tray?.EnsureAdded();
             var result = await Task.Run(() =>
             {
                 int blocked = 0;

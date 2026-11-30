@@ -13,6 +13,7 @@ internal static class Tasks
     private const int NotFound = unchecked((int)0x80070002);
     private const int PathNotFound = unchecked((int)0x80070003);
     private const int CreateWithoutRegistrationTrigger = 2 | 32;
+    private const int UpdateWithoutRegistrationTrigger = 4 | 32;
     private const string DelayPrefix = @"\PowerOw.Delay.";
     private const string LoginPath = @"\PowerOw";
     private const string LoginMarker = "Proszczok.PowerOw.Logon";
@@ -26,18 +27,19 @@ internal static class Tasks
         using var task = Find(LoginId);
         if (task is null)
             return false;
-        VerifyLogonTask(task);
-        return task.Api.Enabled;
+        XElement definition = VerifyLogonTask(task);
+        return (bool)task.Api.Enabled && HasLogonTrigger(definition);
     }
 
-    internal static void EnsureLogonTask()
+    internal static void ConfigureLogon(bool? enabled)
     {
         using var existing = Find(LoginId);
         if (existing is not null)
-        {
             VerifyLogonTask(existing);
+        else if (enabled is null)
             return;
-        }
+        bool atLogon = enabled ?? (bool)existing!.Api.Enabled;
+
         string executable = Path.Combine(InstallPaths.Root, "PowerOw.exe");
         XElement Element(string name, object body) => new(Ns + name, body);
         var xml = new XElement(Ns + "Task", new XAttribute("version", "1.2"),
@@ -49,7 +51,7 @@ internal static class Tasks
             })),
             Element("Settings", new[]
             {
-                Element("Enabled", "true"), Element("MultipleInstancesPolicy", "Parallel"),
+                Element("Enabled", atLogon ? "true" : "false"), Element("MultipleInstancesPolicy", "Parallel"),
                 Element("DisallowStartIfOnBatteries", "false"), Element("StopIfGoingOnBatteries", "false"),
                 Element("ExecutionTimeLimit", "PT0S")
             }),
@@ -60,21 +62,30 @@ internal static class Tasks
             }));
         using var scheduler = Connect();
         using var folder = new ComObject(scheduler.Api.GetFolder(@"\"));
+        int registration = existing is null ? CreateWithoutRegistrationTrigger : UpdateWithoutRegistrationTrigger;
         using var task = new ComObject(folder.Api.RegisterTask(LoginPath[1..], xml.ToString(SaveOptions.DisableFormatting),
-            CreateWithoutRegistrationTrigger, AdminGroup, null, 4, "D:P(A;;FA;;;SY)(A;;FA;;;BA)"));
-        VerifyLogonTask(task);
+            registration, AdminGroup, null, 4, "D:P(A;;FA;;;SY)(A;;FA;;;BA)"));
+        if (!HasLogonTrigger(VerifyLogonTask(task)) || (bool)task.Api.Enabled != atLogon)
+            throw new StartupException(Problem.Unavailable);
     }
 
     internal static void SetLogonEnabled(bool enabled)
     {
-        if (enabled)
-            EnsureLogonTask();
         using var task = Find(LoginId);
-        if (task is not null)
-        {
-            VerifyLogonTask(task);
+        if (task is not null && HasLogonTrigger(VerifyLogonTask(task)))
             task.Api.Enabled = enabled;
-        }
+        else if (task is not null || enabled)
+            ConfigureLogon(enabled);
+    }
+
+    private static bool HasLogonTrigger(XElement definition)
+    {
+        var triggers = definition.Element(Ns + "Triggers")?.Elements().ToArray();
+        var principal = definition.Element(Ns + "Principals")?.Element(Ns + "Principal");
+        return triggers is [var trigger] && trigger.Name == Ns + "LogonTrigger" &&
+            (bool?)trigger.Element(Ns + "Enabled") != false && string.IsNullOrEmpty((string?)trigger.Element(Ns + "UserId")) &&
+            (string?)principal?.Element(Ns + "GroupId") == AdminGroup &&
+            (string?)principal?.Element(Ns + "RunLevel") == "HighestAvailable";
     }
 
     internal static void RemoveLogonTask()
@@ -88,7 +99,7 @@ internal static class Tasks
         folder.Api.DeleteTask(LoginPath[1..], 0);
     }
 
-    private static void VerifyLogonTask(ComObject task)
+    private static XElement VerifyLogonTask(ComObject task)
     {
         XElement xml = XElement.Parse((string)task.Api.Xml);
         var actions = xml.Element(Ns + "Actions")?.Elements().ToArray();
@@ -97,6 +108,7 @@ internal static class Tasks
             !string.Equals((string?)exec?.Element(Ns + "Command"), Path.Combine(InstallPaths.Root, "PowerOw.exe"), StringComparison.OrdinalIgnoreCase) ||
             (string?)exec?.Element(Ns + "Arguments") != "--tray")
             throw new StartupException(Problem.Occupied);
+        return xml;
     }
 
     internal static void Enumerate(Scan scan, bool applicationsOnly = false, bool startupOnly = false)

@@ -19,7 +19,9 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
 {
     internal const string Repository = "https://github.com/proszczok2002/PowerOw";
     internal const string InstallerName = "PowerOw-Setup.exe";
+    internal const string ManifestName = "PowerOw-update.json";
     private const string ApiVersion = "2026-03-10";
+    private static readonly Uri Manifest = new($"{Repository}/releases/latest/download/{ManifestName}");
     private static readonly Uri Latest = new("https://api.github.com/repos/proszczok2002/PowerOw/releases/latest");
     private const int MaxMetadata = 512 * 1024;
     private const long MaxInstaller = 512L * 1024 * 1024;
@@ -41,16 +43,32 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
 
     internal async Task<UpdateRelease?> Check(CancellationToken cancellation)
     {
-        if (clock.GetUtcNow() < RetryAt)
-            throw new UpdateRateLimitedException(RetryAt);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        using (var response = await OpenAsset(Manifest, timeout.Token, latestManifest: true).ConfigureAwait(false))
+        {
+            if (response.StatusCode != HttpStatusCode.NotFound)
+            {
+                response.EnsureSuccessStatusCode();
+                var data = await ReadMetadata(response, timeout.Token).ConfigureAwait(false);
+                var release = ParseRelease(data, CurrentVersion);
+                RetryAt = default;
+                return release;
+            }
+        }
+        return await CheckLegacyRelease(timeout.Token).ConfigureAwait(false);
+    }
+
+    private async Task<UpdateRelease?> CheckLegacyRelease(CancellationToken cancellation)
+    {
+        if (clock.GetUtcNow() < RetryAt)
+            throw new UpdateRateLimitedException(RetryAt);
         using var request = Request(Latest);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.Add("X-GitHub-Api-Version", ApiVersion);
         if (etag is not null)
             request.Headers.IfNoneMatch.Add(etag);
-        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
         DateTimeOffset now = clock.GetUtcNow();
         bool exhausted = Header(response, "X-RateLimit-Remaining") == "0";
         DateTimeOffset? reset = exhausted ? ReadReset(response) : null;
@@ -58,7 +76,7 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
         DateTimeOffset? retry = delay is { } duration && duration > TimeSpan.Zero && duration < DateTimeOffset.MaxValue - now
             ? now + duration : response.Headers.RetryAfter?.Date;
         if (response.StatusCode == HttpStatusCode.TooManyRequests || response.StatusCode == HttpStatusCode.Forbidden &&
-            (exhausted || retry is not null || await IsSecondaryLimit(response, timeout.Token).ConfigureAwait(false)))
+            (exhausted || retry is not null || await IsSecondaryLimit(response, cancellation).ConfigureAwait(false)))
         {
             if (reset is { } at && (retry is null || at > retry))
                 retry = at;
@@ -80,7 +98,7 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
             return null;
         }
         response.EnsureSuccessStatusCode();
-        var data = await ReadMetadata(response, timeout.Token).ConfigureAwait(false);
+        var data = await ReadMetadata(response, cancellation).ConfigureAwait(false);
         cachedRelease = ParseRelease(data, CurrentVersion);
         etag = response.Headers.ETag;
         return cachedRelease;
@@ -124,9 +142,7 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
     {
         var release = JsonSerializer.Deserialize<Release>(data) ?? throw new InvalidDataException();
         string? tag = release.Tag;
-        if (release.Draft || release.Prerelease || tag is null || !tag.StartsWith('v') ||
-            !Version.TryParse(tag.AsSpan(1), out var version) || version.Revision >= 0 ||
-            tag != "v" + version.ToString())
+        if (release.Draft || release.Prerelease || ReadTag(tag) is not { } version)
             return null;
         var normalized = new Version(version.Major, version.Minor, Math.Max(0, version.Build), 0);
         if (normalized <= new Version(installed.Major, installed.Minor, Math.Max(0, installed.Build), 0))
@@ -142,46 +158,64 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
 
     internal async Task Download(UpdateRelease release, string file, IProgress<int> progress, CancellationToken cancellation)
     {
-        var address = release.Address;
+        using var response = await OpenAsset(release.Address, cancellation).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength is long length && length != release.Size)
+            throw new InvalidDataException();
+        using var source = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
+        using var target = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 65536, useAsync: true);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[65536];
+        long written = 0;
+        int last = 0;
+        int read;
+        while ((read = await source.ReadAsync(buffer, cancellation).ConfigureAwait(false)) != 0)
+        {
+            written += read;
+            if (written > release.Size)
+                throw new InvalidDataException();
+            await target.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
+            hash.AppendData(buffer, 0, read);
+            int percent = (int)(written * 100 / release.Size);
+            if (percent != last)
+                progress.Report(last = percent);
+        }
+        if (written != release.Size || !Convert.ToHexString(hash.GetHashAndReset()).Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException();
+    }
+
+    private async Task<HttpResponseMessage> OpenAsset(Uri address, CancellationToken cancellation, bool latestManifest = false)
+    {
         for (int redirects = 0; redirects < 5; redirects++)
         {
             using var request = Request(address);
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
-            if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308)
+            var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
+            if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308))
+                return response;
+            using (response)
             {
-                var location = response.Headers.Location ?? throw new InvalidDataException();
-                address = new Uri(address, location);
-                if (!AllowedRedirect(address))
+                var location = response.Headers.Location;
+                if (location is null || !Uri.TryCreate(address, location, out var target) ||
+                    (!AllowedRedirect(target) && !(latestManifest && redirects == 0 && IsTaggedManifest(target))))
                     throw new InvalidDataException();
-                continue;
+                address = target;
             }
-            response.EnsureSuccessStatusCode();
-            if (response.Content.Headers.ContentLength is long length && length != release.Size)
-                throw new InvalidDataException();
-            using var source = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
-            using var target = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 65536, useAsync: true);
-            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            var buffer = new byte[65536];
-            long written = 0;
-            int last = 0;
-            int read;
-            while ((read = await source.ReadAsync(buffer, cancellation).ConfigureAwait(false)) != 0)
-            {
-                written += read;
-                if (written > release.Size)
-                    throw new InvalidDataException();
-                await target.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
-                hash.AppendData(buffer, 0, read);
-                int percent = (int)(written * 100 / release.Size);
-                if (percent != last)
-                    progress.Report(last = percent);
-            }
-            if (written != release.Size || !Convert.ToHexString(hash.GetHashAndReset()).Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException();
-            return;
         }
         throw new InvalidDataException();
     }
+
+    private static bool IsTaggedManifest(Uri address)
+    {
+        const string prefix = Repository + "/releases/download/";
+        const string suffix = "/" + ManifestName;
+        string url = address.AbsoluteUri;
+        return url.StartsWith(prefix, StringComparison.Ordinal) && url.EndsWith(suffix, StringComparison.Ordinal) &&
+            url.Length > prefix.Length + suffix.Length && ReadTag(url[prefix.Length..^suffix.Length]) is not null;
+    }
+
+    private static Version? ReadTag(string? tag) =>
+        tag is not null && tag.StartsWith('v') && Version.TryParse(tag.AsSpan(1), out var version) &&
+        version.Revision < 0 && tag == "v" + version ? version : null;
 
     internal static bool AllowedRedirect(Uri address) => address.Scheme == Uri.UriSchemeHttps && address.IsDefaultPort &&
         address.UserInfo.Length == 0 && address.Host is "release-assets.githubusercontent.com" or "objects.githubusercontent.com";
