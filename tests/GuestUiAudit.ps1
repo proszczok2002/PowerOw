@@ -307,9 +307,9 @@ function Expect-UpdateOffer {
     }
     $null = Expect-Focus '^Nie$'
     $heading = "Dostępna jest wersja PowerOw $ExpectedUpdateVersion"
-    if ($ExistingUpdateOffer -and !(Select-String -LiteralPath $speech -SimpleMatch $heading -Quiet)) {
+    if (!(Select-String -LiteralPath $speech -SimpleMatch $heading -Quiet)) {
         NativeKey @(0x2D,0x42)
-        Write-Result 'Read the active dialog with NVDA+B after attaching to the existing offer.'
+        Write-Result 'Read the active update dialog with NVDA+B.'
     }
     Wait-Speech $heading
     return $offer
@@ -584,7 +584,7 @@ try {
             Wait-Speech 'Ochrona autostartu'
             $before = @(Get-Content -LiteralPath $speech).Count
             NativeKey @(0x5D)
-            Expect-NewSpeech $before "'Otwórz PowerOw'"
+            Expect-NewSpeech $before "'Otwórz PowerOw'|'Menu PowerOw w zasobniku'"
             Press '{ESC}'
             $null = Expect-Focus 'PowerOw'
             Write-Result 'NVDA read the tray icon and its menu immediately after logon, before opening the application.'

@@ -1,5 +1,13 @@
 # Audyt PowerOw
 
+## Wydanie 1.05 (v1.0.5)
+
+Na Windows 11 26H2 x64 otwarto pełny kreator w Eksploratorze po usunięciu folderu poprzedniej instalacji, zadania i usługi. Zostawiono zaznaczoną opcję autostartu i wyłączono otwarcie aplikacji na końcu. Przed wyłączeniem VM zadanie było włączone i jeszcze się nie wykonało. Po uruchomieniu Harmonogram odnotował wyzwalacz logowania. PowerOw pojawił się z podniesionym tokenem bez monitu UAC. Polski NVDA 2026.3.1 odczytał ikonę i nazwę menu zasobnika, zanim otwarto główne okno. Zmiana ustawienia PowerOw na wyłączone i ponownie na włączone zmieniła stan rzeczywistego zadania. [Zadania logowania Microsoftu](https://learn.microsoft.com/en-us/windows/win32/taskschd/logontrigger)
+
+Po UAC pierwszy widoczny ekran instalatora aktualizacji pokazuje przygotowanie w oknie **Postęp aktualizacji**. Pasek i procent instalacji wyświetlają się w tym samym widoku. W rejestrze instalacji potwierdzono uruchomienie opisu zmian, zapis stanu i zakończenie procesu instalatora. Próby wykonano z aktywną ochroną w czasie rzeczywistym. Po aktualizacji definicji Defendera ponowiono próbę startu pakietu. [Parametry instalacji Inno Setup](https://jrsoftware.org/inno-setup/documentation/topic_setupcmdline.htm) [Definicje programu Microsoft Defender](https://www.microsoft.com/en-us/wdsi/defenderupdates)
+
+Aktualizator zaczyna od `PowerOw-update.json` w najnowszym wydaniu. Test sprawdza rzeczywisty format odnośnika do pliku Releases, przekierowania i odrzucenie obcego repozytorium. W przypadku braku pliku sprawdzanie korzysta z GitHub REST API i respektuje limity. Pobieranie nadal weryfikuje rozmiar i SHA-256. Czysta kompilacja przeszła 3756 kontroli, w tym strukturę interfejsu w ośmiu językach i 24 kombinacjach języka i motywu. [Łącza do plików wydań GitHuba](https://docs.github.com/en/enterprise-cloud@latest/repositories/releasing-projects-on-github/linking-to-releases)
+
 ## Wydanie 1.04 (v1.0.4)
 
 Publiczna wersja 1.03 wykryła 1.04 w zasobniku po odnowieniu puli GitHub REST API. NVDA odczytał ofertę poleceniem **NVDA+B**, postęp pobierania i instalacji oraz opis zmian po potwierdzeniu UAC. Sprawdzono wszystkie trzy przyciski w opisie. Suma pobranego instalatora zgadzała się z wydaniem na GitHubie. Ochrona, autostart z najwyższymi uprawnieniami i interwał 30 minut pozostały aktywne. W tym wydaniu przed paskiem pojawiała się standardowa strona przygotowania Inno. [Wydanie 1.04](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.4)
