@@ -1,5 +1,29 @@
 # Audyt PowerOw
 
+## Wydanie 1.03 (v1.0.3)
+
+Próby wykonano na Windows 11 26H2 x64, kompilacja `26300.9457`, z polskim NVDA 2026.3.1 i włączoną ochroną w czasie rzeczywistym programu Microsoft Defender. Przełączniki w ustawieniach Windows sprawdzono po ponownym otwarciu strony **Aplikacje → Autostart**. [Autostart w Windows](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)
+
+| Źródło | Sprawdzona operacja |
+| --- | --- |
+| `Run` konta, `Run` komputera i `Run` komputera w widoku 32-bitowym | Wyłączenie w ustawieniach Windows, odczyt stanu w PowerOw, włączenie klawiaturą z PowerOw i wyłączenie przez **Wyłącz w Windows**. Ponowne otwarcie ustawień potwierdziło oba stany. Oryginalne polecenia zachowały treść. |
+| Skróty w `Startup` konta i wspólnym `Startup` | Ta sama próba dla obu folderów. Sumy SHA-256 plików skrótów pozostały zgodne z sumami sprzed przełączenia. |
+| Zadania autostartu pakietów MSIX Desktop i UWP | Pierwsze włączenie świeżo zainstalowanych zadań przed otwarciem strony autostartu. Następnie wyłączenie w Windows oraz włączenie i wyłączenie w PowerOw. System potwierdził wszystkie przełączenia. W osobnej próbie zasada komputera zablokowała włączenie UWP. |
+| Harmonogram zadań | `Ctrl+E` włączył wcześniej wyłączone zadanie logowania. Potwierdzono stan w Harmonogramie. |
+| Usługa programu | NVDA odczytał pytanie o tryb automatyczny. Domyślne **Nie** pozostawiło usługę wyłączoną. Po **Tak** Windows zgłosił tryb `Automatic`. |
+
+NVDA odczytał stan wpisu po przejściu na wiersz oraz polecenia **Włącz ponownie** i **Wyłącz w Windows** w menu z **Shift+F10**. W systemowym `StartupApproved` zaobserwowano 12-bajtowe rekordy z parami `00/01`. Testy automatyczne obejmują również `02/03`, `06/07`, nieznane rekordy, strukturę interfejsu dla 24 kombinacji języka i motywu i 202 komunikaty w ośmiu językach. Czysta kompilacja przeszła 3613 kontroli. [Stany zadań pakietowych](https://learn.microsoft.com/uwp/api/windows.applicationmodel.startuptaskstate) [Rejestr ustawień autostartu pakietu Teams](https://learn.microsoft.com/en-us/microsoftteams/teams-client-vdi-requirements-deploy#teams-autostart) [Konfiguracja usług Windows](https://learn.microsoft.com/windows/win32/api/winsvc/nf-winsvc-changeserviceconfigw)
+
+Po zalogowaniu z wyłączonym autostartem żaden z pięciu klasycznych programów próbnych się nie uruchomił. Następnie włączono autostart w PowerOw i wykonano zimny start maszyny. Każdy z pięciu programów zapisał znacznik faktycznego uruchomienia. Dla pakietów MSIX i UWP sprawdzono przełączniki systemowe. Pierwszy restart Windows zatrzymał się na ekranie ponownego uruchamiania, więc do pierwszego pomiaru logowania uruchomiono ponownie gościa z poziomu VirtualBox.
+
+### Powtórzenie prób na maszynie wirtualnej
+
+W testowej maszynie z kontem `PowerOwAudit` użyj podpisanego pakietu `StartupProbe.msix` ze wzorca `tests/fixtures/StartupProbe.AppxManifest.xml` oraz jego publicznego certyfikatu `StartupProbe.cer`. Umieść je w katalogu prób obok `GuestUiAudit.ps1` i `GuestStartupManagement.ps1`. Uruchom skrypt z podniesionymi uprawnieniami na interaktywnym pulpicie.
+
+1. Użyj `-Stage StartupManagement -ManagementPhase Switches`, by sprawdzić oba kierunki przełączania i pozostawić wpisy próbne wyłączone.
+2. Uruchom Windows ponownie i poczekaj, aż zakończy się uruchamianie aplikacji po zalogowaniu. Użyj `-Stage StartupManagement -ManagementPhase EnableAfterRestart`, by sprawdzić brak uruchomienia pięciu programów próbnych i włączyć ich autostart.
+3. Po kolejnym restarcie użyj `-Stage StartupManagement -ManagementPhase VerifyLogon`, by sprawdzić znaczniki startu i usunąć dane próbne. W razie przerwania użyj `-ManagementPhase Cleanup`.
+
 ## Wydanie 1.02 (v1.0.2)
 
 Próbę wykonano na Windows 11 x64 z polskim NVDA 2026.3.1. W wydaniu 1.01 NVDA odczytał powiadomienie dla nowej wartości rejestru, a dodanie zadania z wyzwalaczem logowania nie wywołało powiadomienia. W 1.02 wykrywanie korzysta również ze źródeł zadań, usług aplikacji i pakietów. Opiera się na porównaniu kolejnych odczytów podczas włączonej ochrony. [Wyzwalacz logowania](https://learn.microsoft.com/windows/win32/taskschd/logontrigger) [Wyzwalacz startu komputera](https://learn.microsoft.com/windows/win32/taskschd/boottrigger) [Deklaracje aplikacji pakietowych](https://learn.microsoft.com/windows/apps/desktop/modernize/desktop-to-uwp-extensions)
