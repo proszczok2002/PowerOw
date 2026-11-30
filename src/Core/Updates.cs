@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -8,10 +9,17 @@ namespace PowerOw;
 
 internal sealed record UpdateRelease(Version Version, Uri Address, long Size, string Sha256, string Notes);
 
-internal sealed class Updates(HttpClient client)
+internal sealed class UpdateRateLimitedException(DateTimeOffset retryAt)
+    : HttpRequestException("GitHub has limited requests.")
+{
+    internal DateTimeOffset RetryAt { get; } = retryAt;
+}
+
+internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = null)
 {
     internal const string Repository = "https://github.com/proszczok2002/PowerOw";
     internal const string InstallerName = "PowerOw-Setup.exe";
+    private const string ApiVersion = "2026-03-10";
     private static readonly Uri Latest = new("https://api.github.com/repos/proszczok2002/PowerOw/releases/latest");
     private const int MaxMetadata = 512 * 1024;
     private const long MaxInstaller = 512L * 1024 * 1024;
@@ -22,31 +30,94 @@ internal sealed class Updates(HttpClient client)
     }) { Timeout = Timeout.InfiniteTimeSpan };
 
     internal static Updates Public { get; } = new(PublicClient);
+    private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
+    private int limitsWithoutDeadline;
+    private EntityTagHeaderValue? etag;
+    private UpdateRelease? cachedRelease;
+    internal DateTimeOffset RetryAt { get; private set; }
     internal static Version CurrentVersion => typeof(Updates).Assembly.GetName().Version!;
     internal static string DisplayVersion(Version version) => "v" + version.ToString(version.Build > 0 ? 3 : 2);
     internal static string WindowTitle => "PowerOw " + DisplayVersion(CurrentVersion);
 
     internal async Task<UpdateRelease?> Check(CancellationToken cancellation)
     {
+        if (clock.GetUtcNow() < RetryAt)
+            throw new UpdateRateLimitedException(RetryAt);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
         using var request = Request(Latest);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        request.Headers.Add("X-GitHub-Api-Version", ApiVersion);
+        if (etag is not null)
+            request.Headers.IfNoneMatch.Add(etag);
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+        DateTimeOffset now = clock.GetUtcNow();
+        bool exhausted = Header(response, "X-RateLimit-Remaining") == "0";
+        DateTimeOffset? reset = exhausted ? ReadReset(response) : null;
+        TimeSpan? delay = response.Headers.RetryAfter?.Delta;
+        DateTimeOffset? retry = delay is { } duration && duration > TimeSpan.Zero && duration < DateTimeOffset.MaxValue - now
+            ? now + duration : response.Headers.RetryAfter?.Date;
+        if (response.StatusCode == HttpStatusCode.TooManyRequests || response.StatusCode == HttpStatusCode.Forbidden &&
+            (exhausted || retry is not null || await IsSecondaryLimit(response, timeout.Token).ConfigureAwait(false)))
+        {
+            if (reset is { } at && (retry is null || at > retry))
+                retry = at;
+            RetryAt = retry is { } deadline && deadline > now ? deadline
+                : now.AddMinutes(1 << Math.Min(limitsWithoutDeadline++, 6));
+            throw new UpdateRateLimitedException(RetryAt);
+        }
+        if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotModified)
+        {
+            RetryAt = reset is { } deadline && deadline > now ? deadline : default;
+            limitsWithoutDeadline = 0;
+        }
+        if (response.StatusCode == HttpStatusCode.NotModified && etag is not null)
+            return cachedRelease;
         if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            etag = null;
+            cachedRelease = null;
             return null;
+        }
         response.EnsureSuccessStatusCode();
-        using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+        var data = await ReadMetadata(response, timeout.Token).ConfigureAwait(false);
+        cachedRelease = ParseRelease(data, CurrentVersion);
+        etag = response.Headers.ETag;
+        return cachedRelease;
+    }
+
+    private static string? Header(HttpResponseMessage response, string name) =>
+        response.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null;
+
+    private static DateTimeOffset? ReadReset(HttpResponseMessage response) =>
+        long.TryParse(Header(response, "X-RateLimit-Reset"), NumberStyles.None, CultureInfo.InvariantCulture, out long seconds)
+        && seconds <= DateTimeOffset.MaxValue.ToUnixTimeSeconds() ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
+
+    private static async Task<bool> IsSecondaryLimit(HttpResponseMessage response, CancellationToken cancellation)
+    {
+        try
+        {
+            using var error = JsonDocument.Parse(await ReadMetadata(response, cancellation).ConfigureAwait(false));
+            return error.RootElement.ValueKind == JsonValueKind.Object &&
+                error.RootElement.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String &&
+                message.GetString()!.Contains("secondary rate limit", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (JsonException) { return false; }
+    }
+
+    private static async Task<byte[]> ReadMetadata(HttpResponseMessage response, CancellationToken cancellation)
+    {
+        using var stream = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
         using var data = new MemoryStream();
         var buffer = new byte[16384];
         int length;
-        while ((length = await stream.ReadAsync(buffer, timeout.Token).ConfigureAwait(false)) != 0)
+        while ((length = await stream.ReadAsync(buffer, cancellation).ConfigureAwait(false)) != 0)
         {
             if (data.Length + length > MaxMetadata)
                 throw new InvalidDataException();
             data.Write(buffer, 0, length);
         }
-        return ParseRelease(data.GetBuffer().AsSpan(0, (int)data.Length), CurrentVersion);
+        return data.ToArray();
     }
 
     internal static UpdateRelease? ParseRelease(ReadOnlySpan<byte> data, Version installed)

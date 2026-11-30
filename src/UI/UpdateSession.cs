@@ -56,7 +56,7 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
             return;
         }
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        if (!ShouldCheck(settings.AutomaticUpdates, protection, opened && window.Visible, now, next))
+        if (now < updates.RetryAt || !ShouldCheck(settings.AutomaticUpdates, protection, opened && window.Visible, now, next))
             return;
         bool foreground = opened && window.Visible;
         opened = false;
@@ -71,6 +71,7 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
                 pendingForOpening = foreground;
             }
         }
+        catch (UpdateRateLimitedException) { opened |= foreground && !protection; }
         catch (Exception error) when (Expected(error)) { }
         finally { working = false; }
     }
@@ -95,6 +96,11 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
                 Message(owner, text, "UpdateCurrent");
             else
                 Offer(update, owner);
+        }
+        catch (UpdateRateLimitedException limit)
+        {
+            if (!disposed && owner?.IsDisposed != true)
+                Message(owner, text, "UpdateRateLimited", MessageBoxIcon.Information, limit.RetryAt.ToLocalTime().ToString("g", text.Culture));
         }
         catch (Exception error) when (Expected(error))
         {
@@ -245,12 +251,14 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
         _ = status.AccessibilityObject.RaiseAutomationNotification(AutomationNotificationKind.Other,
             AutomationNotificationProcessing.ImportantMostRecent, status.Text);
 
-    private static void Message(Form? owner, TextCatalog text, string key, MessageBoxIcon icon = MessageBoxIcon.Information)
+    private static void Message(Form? owner, TextCatalog text, string key, MessageBoxIcon icon = MessageBoxIcon.Information,
+        params object[] format)
     {
+        string message = format.Length == 0 ? text[key] : text.Format(key, format);
         if (owner is null)
-            MessageBox.Show(text[key], text["UpdateTitle"], MessageBoxButtons.OK, icon);
+            MessageBox.Show(message, text["UpdateTitle"], MessageBoxButtons.OK, icon);
         else
-            MessageBox.Show(owner, text[key], text["UpdateTitle"], MessageBoxButtons.OK, icon);
+            MessageBox.Show(owner, message, text["UpdateTitle"], MessageBoxButtons.OK, icon);
     }
 
     private static bool Expected(Exception error) => Faults.Expected(error) ||

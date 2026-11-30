@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using PowerOw;
@@ -42,6 +43,7 @@ internal static partial class Checks
         Require(!UpdateSession.ShouldCheck(true, false, false, now, now), "No tray check while protection is paused");
         Require(UpdateSession.ShouldCheck(true, false, true, now, now.AddMinutes(15)), "Check when opened with protection paused");
         Require(!UpdateSession.ShouldCheck(false, true, true, now, now), "Automatic checking can be turned off");
+        CheckGitHubRequests(Json("v9.0.0", url.Replace("v1.0.1", "v9.0.0", StringComparison.Ordinal)));
 
         string firstFile = Path.Combine(Path.GetTempPath(), "PowerOw-Audit-" + Guid.NewGuid().ToString("N"));
         string wrongFile = firstFile + ".wrong";
@@ -78,6 +80,99 @@ internal static partial class Checks
             }
             Require(false, "Invalid update was accepted");
         }
+    }
+
+    private static void CheckGitHubRequests(byte[] release)
+    {
+        var clock = new AuditClock(new DateTimeOffset(2026, 11, 30, 11, 0, 0, TimeSpan.Zero));
+        DateTimeOffset deadline = clock.GetUtcNow().AddMinutes(30);
+        int requests = 0;
+        using var client = new HttpClient(new ReleaseResponse(request =>
+        {
+            Require(request.RequestUri?.AbsoluteUri == "https://api.github.com/repos/proszczok2002/PowerOw/releases/latest",
+                "Use the latest public release endpoint");
+            Require(request.Headers.Accept.Single().MediaType == "application/vnd.github+json" &&
+                request.Headers.GetValues("X-GitHub-Api-Version").Single() == "2026-03-10" &&
+                request.Headers.UserAgent.Single().Product?.Name == "PowerOw", "Send the GitHub API media type, version and user agent");
+            if (++requests == 1)
+            {
+                var limited = new HttpResponseMessage(HttpStatusCode.Forbidden);
+                limited.Headers.Add("X-RateLimit-Remaining", "0");
+                limited.Headers.Add("X-RateLimit-Reset", deadline.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
+                return limited;
+            }
+            if (requests == 2)
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(release), Headers = { ETag = new EntityTagHeaderValue("\"release\"") }
+                };
+            Require(request.Headers.IfNoneMatch.Single().Tag == "\"release\"", "Revalidate unchanged release metadata using ETag");
+            return new HttpResponseMessage(HttpStatusCode.NotModified);
+        }));
+        var updater = new Updates(client, clock);
+        Require(Deadline(updater) == deadline, "Honor reset time from the primary limit");
+        clock.Advance(TimeSpan.FromMinutes(15));
+        Require(Deadline(updater) == deadline && requests == 1, "Repeated checks send no request while limited");
+        clock.Advance(TimeSpan.FromMinutes(15));
+        var available = updater.Check(CancellationToken.None).GetAwaiter().GetResult();
+        Require(available?.Version == new Version(9, 0, 0, 0), "Checking resumes after the GitHub reset");
+        Require(updater.Check(CancellationToken.None).GetAwaiter().GetResult() == available, "A 304 retains the verified offer");
+
+        using var retryClient = new HttpClient(new ReleaseResponse(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+        {
+            Headers = { RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(90)) }
+        }));
+        Require(Deadline(new Updates(retryClient, clock)) == clock.GetUtcNow().AddSeconds(90), "Honor Retry-After on a 429");
+
+        using var secondaryClient = new HttpClient(new ReleaseResponse(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)
+        {
+            Content = new StringContent("""{"message":"You have exceeded a secondary rate limit."}""")
+        }));
+        var secondary = new Updates(secondaryClient, clock);
+        Require(Deadline(secondary) == clock.GetUtcNow().AddMinutes(1), "Wait one minute for a secondary limit without headers");
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Require(Deadline(secondary) == clock.GetUtcNow().AddMinutes(2), "Increase the wait after a repeated secondary limit");
+
+        DateTimeOffset lastRequestReset = clock.GetUtcNow().AddMinutes(18);
+        using var lastRequestClient = new HttpClient(new ReleaseResponse(_ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(release) };
+            response.Headers.Add("X-RateLimit-Remaining", "0");
+            response.Headers.Add("X-RateLimit-Reset", lastRequestReset.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
+            return response;
+        }));
+        var lastRequest = new Updates(lastRequestClient, clock);
+        Require(lastRequest.Check(CancellationToken.None).GetAwaiter().GetResult() == available, "Use the last successful API response");
+        Require(Deadline(lastRequest) == lastRequestReset, "Wait for reset before exceeding an exhausted budget");
+
+        using var deniedClient = new HttpClient(new ReleaseResponse(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)
+        {
+            Content = new StringContent("""{"message":"Forbidden"}""")
+        }));
+        try
+        {
+            _ = new Updates(deniedClient, clock).Check(CancellationToken.None).GetAwaiter().GetResult();
+            Require(false, "An ordinary 403 cannot look successful");
+        }
+        catch (HttpRequestException error)
+        {
+            Require(error.StatusCode == HttpStatusCode.Forbidden && error is not UpdateRateLimitedException,
+                "An ordinary 403 is distinct from the GitHub rate limit");
+        }
+
+        static DateTimeOffset Deadline(Updates updates)
+        {
+            try { _ = updates.Check(CancellationToken.None).GetAwaiter().GetResult(); }
+            catch (UpdateRateLimitedException limit) { return limit.RetryAt; }
+            throw new InvalidOperationException("The updater did not report the GitHub rate limit.");
+        }
+    }
+
+    private sealed class AuditClock(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset time = now;
+        public override DateTimeOffset GetUtcNow() => time;
+        internal void Advance(TimeSpan delta) => time += delta;
     }
 
     private sealed class ReleaseResponse(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
