@@ -20,6 +20,12 @@ Po zalogowaniu z wyłączonym autostartem żaden z pięciu klasycznych programó
 
 Na instalatorze wydania powtórzono `StartupSources`, `VerifyStartupHistory` i `NotificationsPaused`. NVDA odczytał każdą z 20 nowych rejestracji w tle. Wszystkie wpisy trafiły do dostępnego dziennika pod **Ctrl+H**. Próba przełącznika ochrony potwierdziła ciszę dla wpisu dodanego w czasie wstrzymania i powiadomienie o wpisie dodanym po wznowieniu. W pierwszej próbie Windows pokazał wyskakujące powiadomienie OneDrive, a komunikat PowerOw został odczytany po upływie limitu czasu skryptu. Dziennik PowerOw i log NVDA potwierdziły ten odczyt. Próbę powtórzono z dłuższym limitem oczekiwania skryptu.
 
+### Publiczna aktualizacja z 1.02
+
+Publiczny endpoint `releases/latest` zwrócił `403 rate limit exceeded` z wyczerpaną pulą i czasem odnowienia. Po upływie terminu wersja 1.02 wykryła `v1.0.3` w zasobniku przez zwykłe publiczne połączenie. NVDA odczytał otwartą ofertę poleceniem **NVDA+B**, następnie odczytał postęp pobierania i instalacji. Monit UAC zatwierdzono klawiaturą. [Limity API GitHuba](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+
+Instalator pobrany przez aktualizator i osobno pobrany publiczny plik miały SHA-256 `318530448944D1193418CAECB4E038CD1896BF787584E35DBAF9BBE453CE495F`. Z zasobnika otwarto uruchomiony po instalacji PowerOw 1.03. Plik DLL odpowiadał kompilacji tagu, zachowały się zapis ustawień, interwał 30 minut i uruchamianie z najwyższymi uprawnieniami. Usługa ochrony i Defender działały. [Wydanie 1.03](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.3)
+
 ### Powtórzenie prób na maszynie wirtualnej
 
 W testowej maszynie z kontem `PowerOwAudit` użyj podpisanego pakietu `StartupProbe.msix` ze wzorca `tests/fixtures/StartupProbe.AppxManifest.xml` oraz jego publicznego certyfikatu `StartupProbe.cer`. Umieść je w katalogu prób obok `GuestUiAudit.ps1` i `GuestStartupManagement.ps1`. Uruchom skrypt z podniesionymi uprawnieniami na interaktywnym pulpicie.

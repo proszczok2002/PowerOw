@@ -304,7 +304,12 @@ function Expect-UpdateOffer {
         Write-Result 'Used Alt+Tab to focus the visible offer after Windows kept focus in another app.'
     }
     $null = Expect-Focus '^Nie$'
-    Wait-Speech "Dostępna jest wersja PowerOw $ExpectedUpdateVersion"
+    $heading = "Dostępna jest wersja PowerOw $ExpectedUpdateVersion"
+    if ($ExistingUpdateOffer -and !(Select-String -LiteralPath $speech -SimpleMatch $heading -Quiet)) {
+        NativeKey @(0x2D,0x42)
+        Write-Result 'Read the active dialog with NVDA+B after attaching to the existing offer.'
+    }
+    Wait-Speech $heading
     return $offer
 }
 function Accept-UpdateOffer {
@@ -611,7 +616,15 @@ try {
             if ($state.Paused) { throw 'Update changed the protection setting.' }
             $preferences = Get-Content -LiteralPath "$env:LOCALAPPDATA\PowerOw\interface.json" -Raw | ConvertFrom-Json
             if ($preferences.UpdateIntervalMinutes -ne 30) { throw 'Update changed the selected interval.' }
-            $null = Wait-For { Window-With ('^PowerOw ' + [regex]::Escape($ExpectedUpdateVersion) + '$') } 'PowerOw reopened after update'
+            $title = '^PowerOw ' + [regex]::Escape($ExpectedUpdateVersion) + '$'
+            if (-not (Window-With $title)) {
+                $null = Wait-For { Get-Process PowerOw -ErrorAction SilentlyContinue | Where-Object SessionId -gt 0 } 'PowerOw resumed in the desktop session'
+                NativeKey @(0x5B,0x42)
+                $null = Find-TrayIcon
+                Press '{ENTER}'
+                Write-Result 'Opened the resumed PowerOw window directly from its tray icon.'
+            }
+            $null = Wait-For { Window-With $title } 'PowerOw reopened after update'
             Write-Result "Update installed $ExpectedUpdateVersion, restarted PowerOw and preserved logon, protection and 30-minute interval."
         }
         'Support' {
