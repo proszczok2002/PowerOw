@@ -1,5 +1,15 @@
 # Audyt PowerOw
 
+## Wydanie 1.04 (v1.0.4)
+
+Na Windows 11 26H2 x64 z NVDA 2026.3.1 zainstalowano pakiet 1.04 na miejscu publicznej 1.03 z tymi samymi argumentami, których używa aktualizator 1.03. Okno **Postęp aktualizacji** pokazało tekstowy stan i pasek instalacji. Kontrolki kreatora były poza tym widokiem. NVDA odczytał stan i sygnalizował wzrost postępu. [Zdarzenia instalatora](https://jrsoftware.org/inno-setup/documentation/topic_scriptevents.htm)
+
+Po instalacji fokus trafił do pola **Opis zmian**. Próba wpisania znaku potwierdziła tryb tylko do odczytu. Przycisk **Skopiuj do schowka** zapisał cały widoczny opis, a NVDA odczytał potwierdzenie. **Zamknij** zostawił program w zasobniku. Po ponownym otwarciu opisu przycisk **Otwórz PowerOw** przeniósł fokus do głównego okna w tym samym procesie.
+
+Przed próbą świeżej instalacji usunięto z maszyny testowej poprzedni folder instalacji, usługę, zadanie i rejestrację. Pełny kreator udostępnił powitanie, warunki, wybór folderu i opcje instalacji. Zweryfikowano `C:\Program Files\PowerOw`, oba skróty, zadanie logowania i włączoną ochronę.
+
+Czysta kompilacja przeszła 3733 kontrole. Testy obejmują osiem języków i 24 kombinacje struktury języka oraz motywu, osadzony opis zmian, SHA-256 i odpowiedzi API 403, 429 oraz 304. Próby z czytnikiem przeprowadzono w polskim interfejsie. Do odtworzenia na VM służą `GuestUiAudit.ps1 -Stage UpdateUiLocal -ExpectedUpdateVersion v1.0.4` dla pakietu `PowerOw-UpdateCandidate.exe` oraz `-Stage Setup -UseDefault -LeaveInstallerDefaults` dla `PowerOw-Setup.exe`.
+
 ## Wydanie 1.03 (v1.0.3)
 
 Próby wykonano na Windows 11 26H2 x64, kompilacja `26300.9457`, z polskim NVDA 2026.3.1 i włączoną ochroną w czasie rzeczywistym programu Microsoft Defender. Przełączniki w ustawieniach Windows sprawdzono po ponownym otwarciu strony **Aplikacje → Autostart**. [Autostart w Windows](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)

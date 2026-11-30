@@ -12,6 +12,7 @@ param(
     [switch]$PauseInstallerProtection,
     [switch]$SkipLaunch,
     [switch]$ExistingUpdateOffer,
+    [switch]$RestartTrayForUpdate,
     [switch]$MeasureLegacyNotifications,
     [switch]$TaskMissing,
     [ValidateSet('Both','Logon','Protection')][string]$SettingsToChange = 'Both',
@@ -325,7 +326,7 @@ function Test-CompactInstallProgress($setup = $null) {
         $candidate = Window-With '^Postęp aktualizacji$'
         if (!$candidate) { return $null }
         $process = Get-Process -Id $candidate.Current.ProcessId -ErrorAction SilentlyContinue
-        if ($process.Name -match '^PowerOw-(Setup|UpdateCandidate)') { return $candidate }
+        if ($candidate.Current.ClassName -eq 'TWizardForm' -or ($process -and $process.Name -ne 'PowerOw')) { return $candidate }
     } 'compact installation progress after UAC' 110
     $descendants = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
     $gauge = $descendants | Where-Object { !$_.Current.IsOffscreen -and
@@ -661,11 +662,14 @@ try {
             Write-Result 'NVDA read both download and installer progress.'
         }
         'UpdateFromTray' {
+            if ($RestartTrayForUpdate) { Restart-Tray }
             if (Window-With '^PowerOw v[0-9]') { throw 'The main window must stay hidden before a background update.' }
             Accept-UpdateOffer
-            if ([version]$ExpectedUpdateVersion.Substring(1) -ge [version]'1.0.4') { Test-CompactInstallProgress }
+            $compact = [version]$ExpectedUpdateVersion.Substring(1) -ge [version]'1.0.4'
+            if ($compact) { Test-CompactInstallProgress }
             Wait-Speech 'Instalowanie PowerOw' 90
             Write-Result 'NVDA read download and installation progress after accepting the background update and its UAC prompt.'
+            if ($compact) { Test-UpdateResult }
         }
         'UpdateUiLocal' {
             $setup = Start-Process -PassThru -FilePath (Join-Path $root 'PowerOw-UpdateCandidate.exe') `
