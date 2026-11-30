@@ -8,6 +8,7 @@ internal sealed class DesktopSession : ApplicationContext
     private readonly TrayIcon? tray;
     private readonly System.Windows.Forms.Timer? timer;
     private readonly RegisteredWaitHandle activation;
+    private readonly RegisteredWaitHandle updateCompletion;
     private readonly SynchronizationContext dispatcher;
     private TextCatalog text;
     private StartupDiscovery? discovery;
@@ -15,8 +16,10 @@ internal sealed class DesktopSession : ApplicationContext
     private bool paused;
     private bool allowClose;
     private bool ticking;
+    private bool showingUpdate;
 
-    internal DesktopSession(StartupEngine engine, Preferences preferences, bool startInTray, EventWaitHandle showEvent)
+    internal DesktopSession(StartupEngine engine, Preferences preferences, bool startInTray, EventWaitHandle showEvent,
+        EventWaitHandle updatedEvent)
     {
         this.engine = engine;
         text = new TextCatalog(preferences.Language);
@@ -27,6 +30,8 @@ internal sealed class DesktopSession : ApplicationContext
         dispatcher = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         activation = ThreadPool.RegisterWaitForSingleObject(showEvent, (_, _) =>
             dispatcher.Post(_ => ShowWindow(refresh: true), null), null, Timeout.Infinite, executeOnlyOnce: false);
+        updateCompletion = ThreadPool.RegisterWaitForSingleObject(updatedEvent, (_, _) =>
+            dispatcher.Post(_ => ShowUpdateResult(), null), null, Timeout.Infinite, executeOnlyOnce: false);
         window.ExitRequested += ExitThread;
         window.FormClosing += (_, e) =>
         {
@@ -56,6 +61,19 @@ internal sealed class DesktopSession : ApplicationContext
         if (!startInTray)
             ShowWindow();
         dispatcher.Post(async _ => await Tick(), null);
+    }
+
+    private void ShowUpdateResult()
+    {
+        if (allowClose || showingUpdate)
+            return;
+        showingUpdate = true;
+        try
+        {
+            if (Dialogs.UpdateResult(window.Visible ? window : null, text, window.Theme))
+                ShowWindow(refresh: true);
+        }
+        finally { showingUpdate = false; }
     }
 
     private IReadOnlyList<(string Label, Action Run)> TrayMenu() =>
@@ -165,6 +183,7 @@ internal sealed class DesktopSession : ApplicationContext
         allowClose = true;
         update.Dispose();
         activation.Unregister(null);
+        updateCompletion.Unregister(null);
         timer?.Stop();
         tray?.Dispose();
         if (!window.IsDisposed)

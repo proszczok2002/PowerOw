@@ -49,6 +49,7 @@ internal sealed class MainForm : Form
     internal event Action? ExitRequested;
     internal event Func<Form, Task>? CheckUpdateRequested;
     internal bool Paused => inventory?.State.Paused ?? false;
+    internal ThemeMode Theme => preferences.Theme;
     internal bool ReadyForUpdate => !busy && !Application.OpenForms.Cast<Form>().Any(form => form != this && form.Visible && form.Modal);
 
     internal MainForm(StartupEngine engine, Preferences preferences)

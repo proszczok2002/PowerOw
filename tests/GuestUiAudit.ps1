@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][ValidateSet('Setup','App','Tray','SettingsOff','SettingsOn','PrepareUninstall','ObserveUninstall','VerifyUninstall',
-        'UpdatePaused','UpdateBackground','UpdateRetry','UpdateFromTray','VerifyUpdate','Support','Notifications','StartupSources','VerifyStartupHistory',
+        'UpdatePaused','UpdateBackground','UpdateRetry','UpdateFromTray','VerifyUpdate','UpdateUiLocal','UpdateResult','Support','Notifications','StartupSources','VerifyStartupHistory',
         'NotificationsPaused','StartupManagement')][string]$Stage,
     [switch]$ExistingProtectionRule,
     [switch]$UseDefault,
@@ -319,6 +319,66 @@ function Accept-UpdateOffer {
     Wait-Speech 'Pobieranie aktualizacji'
     Write-Result 'Download progress is available to NVDA.'
 }
+function Test-CompactInstallProgress($setup = $null) {
+    $window = Wait-For {
+        if ($setup -and $setup.HasExited) { throw "The setup exited before the compact progress window was observed: $($setup.ExitCode)." }
+        $candidate = Window-With '^Postęp aktualizacji$'
+        if (!$candidate) { return $null }
+        $process = Get-Process -Id $candidate.Current.ProcessId -ErrorAction SilentlyContinue
+        if ($process.Name -match '^PowerOw-(Setup|UpdateCandidate)') { return $candidate }
+    } 'compact installation progress after UAC' 110
+    $descendants = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
+    $gauge = $descendants | Where-Object { !$_.Current.IsOffscreen -and
+        ($_.Current.ControlType -eq $controlType::ProgressBar -or $_.Current.ClassName -match 'ProgressBar') } | Select-Object -First 1
+    if (!$gauge) { throw 'The compact progress bar is missing.' }
+    if ($window.Current.BoundingRectangle.Height -gt 200) { throw 'The update window has the height of the full wizard.' }
+    foreach ($label in 'Dalej','Wstecz','Anuluj','Instaluj') {
+        $item = Find-In $window $label
+        if ($item -and !$item.Current.IsOffscreen) { throw "The update showed a wizard control: $label." }
+    }
+    Wait-Speech 'Instalowanie PowerOw' 40
+    Write-Result 'Compact installation window exposed a progress bar and NVDA read its status.'
+}
+function Test-UpdateResult {
+    $pattern = '^PowerOw zaktualizowany do ' + [regex]::Escape($ExpectedUpdateVersion) + '$'
+    $result = Wait-For { Window-With $pattern } 'update results window'
+    if ($elementType::FocusedElement.Current.ProcessId -ne $result.Current.ProcessId) { $null = $shell.AppActivate($result.Current.ProcessId) }
+    if ($Stage -eq 'UpdateResult' -and $elementType::FocusedElement.Current.Name -ne 'Opis zmian') {
+        $condition = [Windows.Automation.PropertyCondition]::new($elementType::ControlTypeProperty, $controlType::Edit)
+        $result.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition).SetFocus()
+    }
+    $field = Expect-Focus '^Opis zmian$'
+    $notes = Text-Value $field
+    if ($field.Current.ControlType -ne $controlType::Edit -or $notes -notmatch 'pasek i procent instalacji') {
+        throw 'The update notes were not available in the focused edit field.'
+    }
+    Press 'x'
+    if ((Text-Value $field) -ne $notes) { throw 'The release notes could be edited.' }
+    if (!(Select-String -LiteralPath $speech -SimpleMatch 'Opis zmian' -Quiet)) { NativeKey @(0x2D,0x42) }
+    Wait-Speech 'Opis zmian'
+    $original = Get-Clipboard -Raw -ErrorAction SilentlyContinue
+    try {
+        $null = Tab-To '^Skopiuj do schowka$'
+        Press ' '
+        Wait-Speech 'Skopiowano opis zmian do schowka.'
+        if ((Get-Clipboard -Raw).Trim() -cne $notes.Trim()) { throw 'The clipboard differed from the displayed notes.' }
+        Write-Result 'The read-only field accepted navigation and all notes were copied with one button.'
+    } finally { if ($original) { Set-Clipboard -Value $original } }
+    $null = Tab-To '^Zamknij$'
+    Press '{ENTER}'
+    $null = Wait-For { -not (Window-With $pattern) } 'update results dismissed'
+    if (Window-With '^PowerOw v[0-9]') { throw 'Close also opened the main window.' }
+    $activeId = (Get-Process PowerOw | Where-Object SessionId -gt 0 | Select-Object -First 1).Id
+    if (!$activeId) { throw 'Closing the notes exited PowerOw.' }
+    Write-Result 'Close dismissed the notes and kept PowerOw running in the tray.'
+    Start-Process -FilePath (Join-Path $program 'PowerOw.exe') -ArgumentList '--updated'
+    $null = Wait-For { Window-With $pattern } 'notes reopened in the existing instance'
+    $null = Tab-To '^Otwórz PowerOw$'
+    Press '{ENTER}'
+    $view = Wait-For { Window-With ('^PowerOw ' + [regex]::Escape($ExpectedUpdateVersion) + '$') } 'main window opened by the update action'
+    if ($view.Current.ProcessId -ne $activeId -or (Window-With $pattern)) { throw 'Opening PowerOw did not use the existing process.' }
+    Write-Result 'Open PowerOw dismissed the notes and opened the installed version in the same process.'
+}
 function Find-TrayIcon {
     for ($i=0; $i -lt 16 -and $elementType::FocusedElement.Current.Name -notmatch 'PowerOw.*Ochrona autostartu'; $i++) {
         if ($elementType::FocusedElement.Current.Name -match 'hidden icons') {
@@ -603,9 +663,19 @@ try {
         'UpdateFromTray' {
             if (Window-With '^PowerOw v[0-9]') { throw 'The main window must stay hidden before a background update.' }
             Accept-UpdateOffer
+            if ([version]$ExpectedUpdateVersion.Substring(1) -ge [version]'1.0.4') { Test-CompactInstallProgress }
             Wait-Speech 'Instalowanie PowerOw' 90
             Write-Result 'NVDA read download and installation progress after accepting the background update and its UAC prompt.'
         }
+        'UpdateUiLocal' {
+            $setup = Start-Process -PassThru -FilePath (Join-Path $root 'PowerOw-UpdateCandidate.exe') `
+                -ArgumentList '/SILENT','/NORESTART','/SP-','/NOCANCEL','/POWEROWUPDATE=1','/POWEROWTRAY=1','/LANG=pl',"/LOG=$root\install-update-ui.log"
+            Test-CompactInstallProgress $setup
+            $null = Wait-For { $setup.HasExited } 'local update setup exited' 65
+            if ($setup.ExitCode -ne 0) { throw 'The local update setup failed.' }
+            Test-UpdateResult
+        }
+        'UpdateResult' { Test-UpdateResult }
         'VerifyUpdate' {
             $dll = Get-Item -LiteralPath (Join-Path $program 'PowerOw.dll')
             $version = $ExpectedUpdateVersion.Substring(1)

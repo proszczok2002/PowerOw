@@ -188,7 +188,21 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
 
     internal static string NotesFor(UpdateRelease release, string language)
     {
-        var sections = release.Notes.Replace("\r", "", StringComparison.Ordinal).Split('\n');
+        string notes = LocalizedNotes(release.Notes, language);
+        return notes.Length > 1200 ? notes[..1200] + "…" : notes;
+    }
+
+    internal static string InstalledNotes(string language)
+    {
+        using var stream = typeof(Updates).Assembly.GetManifestResourceStream("PowerOw.ReleaseNotes")
+            ?? throw new InvalidDataException("The installed release notes are missing.");
+        using var reader = new StreamReader(stream);
+        return LocalizedNotes(reader.ReadToEnd(), language);
+    }
+
+    private static string LocalizedNotes(string value, string language)
+    {
+        var sections = value.Replace("\r", "", StringComparison.Ordinal).Split('\n');
         int firstHeading = Array.FindIndex(sections, line => line.StartsWith("## ", StringComparison.Ordinal));
         var languages = TextCatalog.Languages;
         string title = languages[Math.Max(0, Array.IndexOf(TextCatalog.Codes, language))];
@@ -197,9 +211,8 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
             from = Array.FindIndex(sections, line => line.Trim() == "## Polski");
         if (from < 0 && firstHeading >= 0 && languages.Contains(sections[firstHeading][3..].Trim()))
             from = firstHeading;
-        string notes = (from < 0 ? release.Notes : string.Join(Environment.NewLine, sections.Skip(from + 1)
+        return (from < 0 ? value : string.Join(Environment.NewLine, sections.Skip(from + 1)
             .TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal)))).Trim();
-        return notes.Length > 1200 ? notes[..1200] + "…" : notes;
     }
 
     private static HttpRequestMessage Request(Uri address)

@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using System.Windows.Forms.Automation;
+
 namespace PowerOw;
 
 internal sealed record SettingsChoice(Preferences Appearance, bool Logon, bool Protection);
@@ -122,6 +125,51 @@ internal static class Dialogs
         form.Buttons(text, text["Close"], closeOnly: true);
         form.Shown += (_, _) => { details.Focus(); details.SelectionStart = 0; };
         form.ShowDialog(owner);
+    }
+
+    internal static bool UpdateResult(Form? owner, TextCatalog text, ThemeMode theme)
+    {
+        string title = text.Format("UpdateCompleted", Updates.DisplayVersion(Updates.CurrentVersion));
+        using var icon = Appearance.Icon();
+        using var form = new Dialog(title, theme, new Size(650, 400), resize: true)
+        {
+            Icon = icon,
+            StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent,
+            ShowInTaskbar = owner is null
+        };
+        string notes = Updates.InstalledNotes(text.Culture.Name);
+        var changes = ReadingBox(text["UpdateChanges"], notes);
+        var status = new Label { AutoSize = true, Dock = DockStyle.Fill };
+        form.Body.RowCount = 3;
+        form.Body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        form.Body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        form.Body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        form.Body.Controls.Add(new Label { Text = text["UpdateChanges"], AutoSize = true }, 0, 0);
+        form.Body.Controls.Add(changes, 0, 1);
+        form.Body.Controls.Add(status, 0, 2);
+
+        var close = Button(text["Close"]);
+        close.DialogResult = DialogResult.Cancel;
+        var copy = Button(text["UpdateCopy"], (_, _) =>
+        {
+            try
+            {
+                Clipboard.SetText(notes);
+                status.Text = text["UpdateCopied"];
+            }
+            catch (ExternalException) { status.Text = text["UpdateCopyFailed"]; }
+            _ = status.AccessibilityObject.RaiseAutomationNotification(AutomationNotificationKind.Other,
+                AutomationNotificationProcessing.ImportantMostRecent, status.Text);
+        });
+        var open = Button(text["TrayOpen"]);
+        open.DialogResult = DialogResult.OK;
+        form.AddAction(close);
+        form.AddAction(copy);
+        form.AddAction(open);
+        form.AcceptButton = close;
+        form.CancelButton = close;
+        form.Shown += (_, _) => { changes.Focus(); changes.Select(0, 0); };
+        return form.ShowDialog(owner) == DialogResult.OK;
     }
 
     internal sealed class Dialog : Form

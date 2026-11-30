@@ -6,7 +6,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <Product>PowerOw</Product>
     <Company>Proszczok</Company>
     <Description>PowerOw</Description>
@@ -19,6 +19,7 @@
     <RuntimeHostConfigurationOption Include="System.Runtime.StartupHookProvider.IsSupported" Value="false" />
     <Compile Remove="installer/**;tests/**;tools/**;robocze/**" />
     <EmbeddedResource Include="assets/PowerOw.ico" LogicalName="PowerOw.Icon" />
+    <EmbeddedResource Include="assets/ReleaseNotes.md" LogicalName="PowerOw.ReleaseNotes" />
     <EmbeddedResource Include="assets/Translations/*.tsv" LogicalName="PowerOw.%(Filename)%(Extension)" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
     <InternalsVisibleTo Include="PowerOw.Checks" />

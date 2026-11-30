@@ -60,7 +60,7 @@ if (!(Test-Path -LiteralPath (Join-Path $notices 'Microsoft.NETCore.App.Runtime.
 
 $languageNames = 'en','pl','de','ru','hr','fr','es','zh'
 $messages = @{}
-foreach ($catalog in 'Setup.tsv','Interface.tsv') {
+foreach ($catalog in 'Setup.tsv','Interface.tsv','Updates.tsv') {
     foreach ($line in [IO.File]::ReadLines((Join-Path $root "assets\Translations\$catalog"))) {
         $columns = $line.Split("`t")
         if ($columns.Length -eq 9) { $messages[$columns[0]] = $columns }
@@ -70,7 +70,7 @@ $content = [Collections.Generic.List[string]]::new()
 $content.Add('[CustomMessages]')
 for ($i = 0; $i -lt $languageNames.Length; $i++) {
     foreach ($key in 'SetupUnsafePath','SetupProtectionError','SetupOccupiedPath','SetupExistingInstall','SetupOptions','StartWithWindows',
-        'EnableProtection','SetupAcceptTerms','SetupInstallProgress') {
+        'EnableProtection','SetupAcceptTerms','SetupInstallProgress','UpdateProgressTitle') {
         $content.Add("$($languageNames[$i]).$key=$($messages[$key][$i + 1])")
     }
 }

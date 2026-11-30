@@ -55,19 +55,26 @@ internal static class Program
         Appearance.SetNative(preferences.Theme);
         string prefix = $@"Local\Proszczok.PowerOw.{identity.User!.Value}";
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, prefix + ".Open");
+        using var updatedEvent = new EventWaitHandle(false, EventResetMode.AutoReset, prefix + ".Updated");
         using var mutex = new Mutex(true, prefix, out bool first);
-        bool startInTray = mode == "--tray";
+        bool updated = mode == "--updated";
+        bool startInTray = mode == "--tray" || updated;
         if (!first)
         {
-            if (!startInTray)
+            if (updated)
+                updatedEvent.Set();
+            else if (!startInTray)
                 showEvent.Set();
+            AccountAccess.Dispose();
             return 0;
         }
         try
         {
             var user = AccountAccess.Available ? new StartupEngine(StartupScope.User, new StateStore(StateStore.Location(StartupScope.User))) : null;
             var system = new StartupEngine(StartupScope.Machine, new StateStore(StateStore.Location(StartupScope.Machine)), user, applicationsOnly: true);
-            using var host = new DesktopSession(system, preferences, startInTray, showEvent);
+            using var host = new DesktopSession(system, preferences, startInTray, showEvent, updatedEvent);
+            if (updated)
+                updatedEvent.Set();
             Application.Run(host);
         }
         finally { mutex.ReleaseMutex(); AccountAccess.Dispose(); }

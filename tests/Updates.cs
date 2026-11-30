@@ -24,6 +24,10 @@ internal static partial class Checks
         Require(Updates.DisplayVersion(installed) == "v1.0" && Updates.DisplayVersion(update.Version) == "v1.0.1", "Version captions");
         Require(Updates.NotesFor(update, "pl") == "Naprawa." && Updates.NotesFor(update, "en") == "Fix."
             && Updates.NotesFor(update, "de") == "Naprawa.", "Localized release note selection");
+        var installedNotes = TextCatalog.Codes.Select(Updates.InstalledNotes).ToArray();
+        Require(installedNotes.Distinct(StringComparer.Ordinal).Count() == TextCatalog.Codes.Length &&
+            installedNotes.All(notes => notes.Length > 20 && !notes.Contains("## ", StringComparison.Ordinal)),
+            "The installed completion dialog has a complete notes section for each language");
         foreach (string tag in new[] { "v1.0.0", "v1.0", "v0.9", "v1.0.1-beta", "v01.0.1", "v1.0.1.0" })
             Require(Updates.ParseRelease(Json(tag), installed) is null, $"Ignore tag {tag}");
         Require(Updates.ParseRelease(Json(draft: true), installed) is null &&
