@@ -42,10 +42,9 @@ $action = New-ScheduledTaskAction -Execute $env:ComSpec -Argument '/d /q /c exit
 $expected = [Collections.Generic.List[string]]::new()
 
 function Test-Batch([string]$label, [string[]]$names, [scriptblock]$create) {
-    $skip = @(Get-Content -LiteralPath $speech -Encoding UTF8).Count
     & $create
     foreach ($name in $names) {
-        Expect-NewSpeech $skip ([regex]::Escape($name)) 37
+        Expect-NewSpeech 0 ([regex]::Escape($name)) 44
         $expected.Add($name)
     }
     if ([AuditInput]::GetForegroundWindow() -ne $foreground) { throw "Notification for $label moved focus." }
@@ -57,7 +56,6 @@ try {
     Restart-Tray
     $foreground = Open-ExplorerInForeground
     Start-Sleep -Seconds 12
-    $speechStart = @(Get-Content -LiteralPath $speech -Encoding UTF8).Count
     foreach ($group in ($registrySources | Group-Object Hive,View)) {
         Test-Batch $group.Name $group.Group.Name {
             foreach ($source in $group.Group) {
@@ -109,7 +107,7 @@ try {
     }
     Start-Sleep -Seconds 22
     $excluded = $dailyTask,$manualService,$systemService
-    $spoken = @(Get-Content -LiteralPath $speech -Encoding UTF8 | Select-Object -Skip $speechStart | Where-Object { $_ -match 'Speaking \[' })
+    $spoken = @(Get-Content -LiteralPath $speech -Encoding UTF8 | Where-Object { $_ -match 'Speaking \[' })
     $events = (Get-Content -LiteralPath $statePath -Encoding UTF8 -Raw | ConvertFrom-Json).History |
         Where-Object { $_.Kind -eq 7 -and [DateTimeOffset]$_.When -ge $since }
     foreach ($name in $expected) {

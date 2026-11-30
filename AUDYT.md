@@ -16,6 +16,10 @@ NVDA odczytał stan wpisu po przejściu na wiersz oraz polecenia **Włącz ponow
 
 Po zalogowaniu z wyłączonym autostartem żaden z pięciu klasycznych programów próbnych się nie uruchomił. Następnie włączono autostart w PowerOw i wykonano zimny start maszyny. Każdy z pięciu programów zapisał znacznik faktycznego uruchomienia. Dla pakietów MSIX i UWP sprawdzono przełączniki systemowe. Pierwszy restart Windows zatrzymał się na ekranie ponownego uruchamiania, więc do pierwszego pomiaru logowania uruchomiono ponownie gościa z poziomu VirtualBox.
 
+### Powiadomienia i ochrona
+
+Na instalatorze wydania powtórzono `StartupSources`, `VerifyStartupHistory` i `NotificationsPaused`. NVDA odczytał każdą z 20 nowych rejestracji w tle. Wszystkie wpisy trafiły do dostępnego dziennika pod **Ctrl+H**. Próba przełącznika ochrony potwierdziła ciszę dla wpisu dodanego w czasie wstrzymania i powiadomienie o wpisie dodanym po wznowieniu. W pierwszej próbie Windows pokazał wyskakujące powiadomienie OneDrive, a komunikat PowerOw został odczytany po upływie limitu czasu skryptu. Dziennik PowerOw i log NVDA potwierdziły ten odczyt. Próbę powtórzono z dłuższym limitem oczekiwania skryptu.
+
 ### Powtórzenie prób na maszynie wirtualnej
 
 W testowej maszynie z kontem `PowerOwAudit` użyj podpisanego pakietu `StartupProbe.msix` ze wzorca `tests/fixtures/StartupProbe.AppxManifest.xml` oraz jego publicznego certyfikatu `StartupProbe.cer`. Umieść je w katalogu prób obok `GuestUiAudit.ps1` i `GuestStartupManagement.ps1`. Uruchom skrypt z podniesionymi uprawnieniami na interaktywnym pulpicie.

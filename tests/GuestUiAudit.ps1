@@ -142,6 +142,7 @@ function Start-Reader {
     $config = Join-Path $root ("profile-" + $Stage)
     New-Item -ItemType Directory -Path $config -Force | Out-Null
     "[general]`r`n    language = pl`r`n[speech]`r`n    synth = espeak`r`n" | Set-Content -LiteralPath (Join-Path $config 'nvda.ini') -Encoding UTF8
+    if (Test-Path -LiteralPath $speech) { Clear-Content -LiteralPath $speech }
     $args = @('--config-path', $config, '--log-file', $speech, '--debug-logging', '--no-sr-flag', '--minimal', '--disable-addons')
     $process = Start-Process -FilePath (Join-Path $root 'NVDA\nvda_noUIAccess.exe') -ArgumentList $args -PassThru -WindowStyle Hidden
     $null = Wait-For { (Test-Path -LiteralPath $speech) -and (Select-String -LiteralPath $speech -SimpleMatch 'NVDA initialized' -Quiet) } 'NVDA startup' 25
