@@ -411,7 +411,8 @@ begin
     WizardForm.ActiveControl := ProgressText;
   end
   else if Updating and (CurPageID = wpFinished) then
-    CompactUpdateProgress;
+    { Inno clicks this button to exit a silent install. Keep it focusable outside the visible area. }
+    WizardForm.NextButton.Left := -WizardForm.NextButton.Width;
 end;
 
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);

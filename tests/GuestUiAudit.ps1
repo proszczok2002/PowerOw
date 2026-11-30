@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('Setup','App','Tray','SettingsOff','SettingsOn','PrepareUninstall','ObserveUninstall','VerifyUninstall',
+    [Parameter(Mandatory=$true)][ValidateSet('Setup','App','Tray','TrayAtLogon','SettingsOff','SettingsOn','PrepareUninstall','ObserveUninstall','VerifyUninstall',
         'UpdatePaused','UpdateBackground','UpdateRetry','UpdateFromTray','VerifyUpdate','UpdateUiLocal','UpdateResult','Support','Notifications','StartupSources','VerifyStartupHistory',
         'NotificationsPaused','StartupManagement')][string]$Stage,
     [switch]$ExistingProtectionRule,
@@ -323,18 +323,16 @@ function Accept-UpdateOffer {
 }
 function Test-CompactInstallProgress($setup = $null) {
     $preparingHandle = 0
-    $editCondition = [Windows.Automation.PropertyCondition]::new($elementType::ControlTypeProperty, $controlType::Edit)
     if ([version]$ExpectedUpdateVersion.Substring(1) -ge [version]'1.0.5') {
         $preparing = Wait-For {
             if ($setup -and $setup.HasExited) { throw "The setup exited before preparation: $($setup.ExitCode)." }
             if (Window-With '^Instalacja - PowerOw$') { throw 'The standard installer window appeared before update progress.' }
             $candidate = Window-With '^Postęp aktualizacji$'
-            if (!$candidate -or $candidate.Current.ClassName -ne 'TWizardForm') { return $null }
-            $status = $candidate.FindFirst([Windows.Automation.TreeScope]::Descendants, $editCondition)
-            if ($status -and (Text-Value $status) -eq 'Przygotowywanie aktualizacji PowerOw.') { return $candidate }
+            if ($candidate -and $candidate.Current.ClassName -eq 'TWizardForm') { return $candidate }
         } 'compact preparation after UAC' 110
         if ($preparing.Current.BoundingRectangle.Height -gt 200) { throw 'Preparation used the full wizard size.' }
         $preparingHandle = $preparing.Current.NativeWindowHandle
+        Wait-Speech 'Przygotowywanie aktualizacji PowerOw.'
         Write-Result 'The first installer window was compact and showed preparation.'
     }
     $window = Wait-For {
@@ -343,15 +341,13 @@ function Test-CompactInstallProgress($setup = $null) {
         if (!$candidate) { return $null }
         $process = Get-Process -Id $candidate.Current.ProcessId -ErrorAction SilentlyContinue
         if ($candidate.Current.ClassName -ne 'TWizardForm' -and (!$process -or $process.Name -eq 'PowerOw')) { return $null }
-        if ($preparingHandle) {
-            $status = $candidate.FindFirst([Windows.Automation.TreeScope]::Descendants, $editCondition)
-            if (!$status -or (Text-Value $status) -notmatch '^Instalowanie PowerOw') { return $null }
-        }
+        if ($preparingHandle -and !(Select-String -LiteralPath $speech -SimpleMatch 'Instalowanie PowerOw' -Quiet)) { return $null }
         return $candidate
     } 'compact installation progress after UAC' 110
     if ($preparingHandle -and $window.Current.NativeWindowHandle -ne $preparingHandle) {
         throw 'Preparation and installation used different windows.'
     }
+    $installerId = $window.Current.ProcessId
     $descendants = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
     $gauge = $descendants | Where-Object { !$_.Current.IsOffscreen -and
         ($_.Current.ControlType -eq $controlType::ProgressBar -or $_.Current.ClassName -match 'ProgressBar') } | Select-Object -First 1
@@ -363,6 +359,11 @@ function Test-CompactInstallProgress($setup = $null) {
     }
     Wait-Speech 'Instalowanie PowerOw' 40
     Write-Result 'Compact installation window exposed a progress bar and NVDA read its status.'
+    return $installerId
+}
+function Wait-InstallerExit([int]$installerId) {
+    $null = Wait-For { -not (Get-Process -Id $installerId -ErrorAction SilentlyContinue) } 'installer process exited' 65
+    Write-Result 'The native installer process exited after installation.'
 }
 function Test-UpdateResult {
     $pattern = '^PowerOw zaktualizowany do ' + [regex]::Escape($ExpectedUpdateVersion) + '$'
@@ -576,6 +577,18 @@ try {
             $null = Wait-For { -not (Has-Fixture) } 'protected fixture for Settings tests'
             Write-Result 'Selection, details, first menu item without arrow, guarded disable, recurrence, history and restore.'
         }
+        'TrayAtLogon' {
+            if (Window-With '^PowerOw v[0-9]') { throw 'The logon task opened the main window.' }
+            NativeKey @(0x5B,0x42)
+            $null = Find-TrayIcon
+            Wait-Speech 'Ochrona autostartu'
+            $before = @(Get-Content -LiteralPath $speech).Count
+            NativeKey @(0x5D)
+            Expect-NewSpeech $before "'Otwórz PowerOw'"
+            Press '{ESC}'
+            $null = Expect-Focus 'PowerOw'
+            Write-Result 'NVDA read the tray icon and its menu immediately after logon, before opening the application.'
+        }
         'Tray' {
             Open-Application
             Press '%{F4}'
@@ -690,10 +703,13 @@ try {
             if (Window-With '^PowerOw v[0-9]') { throw 'The main window must stay hidden before a background update.' }
             Accept-UpdateOffer
             $compact = [version]$ExpectedUpdateVersion.Substring(1) -ge [version]'1.0.4'
-            if ($compact) { Test-CompactInstallProgress }
+            if ($compact) { $installerId = Test-CompactInstallProgress }
             Wait-Speech 'Instalowanie PowerOw' 90
             Write-Result 'NVDA read download and installation progress after accepting the background update and its UAC prompt.'
-            if ($compact) { Test-UpdateResult }
+            if ($compact) {
+                Wait-InstallerExit $installerId
+                Test-UpdateResult
+            }
         }
         'UpdateUiLocal' {
             $setup = $null
@@ -701,7 +717,8 @@ try {
                 $setup = Start-Process -PassThru -FilePath (Join-Path $root 'PowerOw-UpdateCandidate.exe') `
                     -ArgumentList '/SILENT','/NORESTART','/SP-','/NOCANCEL','/POWEROWUPDATE=1','/POWEROWTRAY=1','/LANG=pl',"/LOG=$root\install-update-ui.log"
             }
-            Test-CompactInstallProgress $setup
+            $installerId = Test-CompactInstallProgress $setup
+            Wait-InstallerExit $installerId
             if ($setup) {
                 $null = Wait-For { $setup.HasExited } 'local update setup exited' 65
                 if ($setup.ExitCode -ne 0) { throw 'The local update setup failed.' }

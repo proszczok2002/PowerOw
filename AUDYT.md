@@ -2,6 +2,10 @@
 
 ## Wydanie 1.04 (v1.0.4)
 
+Publiczna wersja 1.03 wykryła 1.04 w zasobniku po odnowieniu puli GitHub REST API. NVDA odczytał ofertę poleceniem **NVDA+B**, postęp pobierania i instalacji oraz opis zmian po potwierdzeniu UAC. Sprawdzono wszystkie trzy przyciski w opisie. Suma pobranego instalatora zgadzała się z wydaniem na GitHubie. Ochrona, autostart z najwyższymi uprawnieniami i interwał 30 minut pozostały aktywne. W tym wydaniu przed paskiem pojawiała się standardowa strona przygotowania Inno. [Wydanie 1.04](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.4)
+
+W osobnej próbie czysty instalator 1.04 zarejestrował zadanie przy zaznaczonej opcji autostartu. Po zakończeniu kreatora bez ręcznego otwierania aplikacji zamknięto i uruchomiono maszynę. Harmonogram odnotował uruchomienie przez wyzwalacz logowania. Proces PowerOw działał w sesji użytkownika z podniesionym tokenem i bez monitu UAC.
+
 Na Windows 11 26H2 x64 z NVDA 2026.3.1 zainstalowano pakiet 1.04 na miejscu publicznej 1.03 z tymi samymi argumentami, których używa aktualizator 1.03. Okno **Postęp aktualizacji** pokazało tekstowy stan i pasek instalacji. Kontrolki kreatora były poza tym widokiem. NVDA odczytał stan i sygnalizował wzrost postępu. [Zdarzenia instalatora](https://jrsoftware.org/inno-setup/documentation/topic_scriptevents.htm)
 
 Po instalacji fokus trafił do pola **Opis zmian**. Próba wpisania znaku potwierdziła tryb tylko do odczytu. Przycisk **Skopiuj do schowka** zapisał cały widoczny opis, a NVDA odczytał potwierdzenie. **Zamknij** zostawił program w zasobniku. Po ponownym otwarciu opisu przycisk **Otwórz PowerOw** przeniósł fokus do głównego okna w tym samym procesie.
