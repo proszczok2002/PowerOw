@@ -75,19 +75,22 @@ internal static class PackagedEntries
 
     private static (EntryState State, EntryActions Action) DescribeState(EntryId id, XElement node, RegistryKey? policy)
     {
-        using var key = HasStatePath(id) ? OpenState(id) : null;
+        bool supported = HasStatePath(id);
+        bool editable = supported && AccountAccess.Available && UserConfigurable(node, policy);
+        using var key = supported ? OpenState(id) : null;
         object? raw = key?.GetValue("State");
         var state = raw switch
         {
+            null when editable => EntryState.WindowsDisabled,
             0 or 1 or 3 => EntryState.WindowsDisabled,
             2 or 4 => EntryState.Active,
             _ => EntryState.ReadOnly
         };
-        if (!AccountAccess.Available || !UserConfigurable(node, policy))
+        if (!editable)
             return (state, EntryActions.None);
         return (state, raw switch
         {
-            0 or 1 when key?.GetValue(EnabledOnce) is null or 0 or 1 => EntryActions.Enable,
+            null or 0 or 1 when key?.GetValue(EnabledOnce) is null or 0 or 1 => EntryActions.Enable,
             2 when key?.GetValue(DisabledTime) is null or long => EntryActions.DisableInWindows,
             _ => EntryActions.None
         });
@@ -108,14 +111,15 @@ internal static class PackagedEntries
     {
         if (!AccountAccess.Available || !HasStatePath(entry.Id))
             throw new StartupException(Problem.ReadOnly);
-        using var key = OpenState(entry.Id, write: true) ?? throw new StartupException(Problem.Changed);
+        using var key = OpenState(entry.Id, write: true)
+            ?? (enabled ? CreateStateKey(entry.Id) : throw new StartupException(Problem.Changed));
         object? state = key.GetValue("State");
         string detail = enabled ? EnabledOnce : DisabledTime;
         object? before = key.GetValue(detail);
-        if (enabled ? state is not (0 or 1) || before is not (null or 0 or 1) : state is not 2 || before is not (null or long))
+        if (enabled ? state is not (null or 0 or 1) || before is not (null or 0 or 1) : state is not 2 || before is not (null or long))
             throw new StartupException(Problem.Changed);
 
-        // AppModel stores user-off as 1 and user-on as 2. Only update an existing registered task.
+        // AppModel stores user-off as 1 and user-on as 2. A newly installed package can lack a task key.
         object after = enabled ? (object)1 : DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var kind = enabled ? RegistryValueKind.DWord : RegistryValueKind.QWord;
         bool changed = !Equals(before, after);
@@ -141,7 +145,15 @@ internal static class PackagedEntries
     }
 
     private static RegistryKey? OpenState(EntryId id, bool write = false) =>
-        RegistryEntries.Open(RegistryHive.CurrentUser, RegistryView.Registry64, $@"{Data}{id.Site}\{id.Name}", write);
+        RegistryEntries.Open(RegistryHive.CurrentUser, RegistryView.Registry64, StatePath(id), write);
+
+    private static RegistryKey CreateStateKey(EntryId id)
+    {
+        using var user = AccountAccess.OpenUser(RegistryView.Registry64);
+        return user.CreateSubKey(StatePath(id));
+    }
+
+    private static string StatePath(EntryId id) => $@"{Data}{id.Site}\{id.Name}";
 
     private static bool HasStatePath(EntryId id) => id is { Kind: StartupKind.Packaged, Scope: StartupScope.User }
         && ValidSegment(id.Site) && ValidSegment(id.Name);

@@ -84,11 +84,11 @@ function Toggle-In($window, [string]$name) {
     throw "Windows Settings toggle is missing for $name."
 }
 
-function Assert-WindowsSettings([bool]$on, [bool]$change, [string]$alreadySet = '') {
+function Assert-WindowsSettings([bool]$on, [bool]$change, [string[]]$alreadySet = @()) {
     $settingsWindow = Open-WindowsStartup
     foreach ($name in @($baseSources.Title) + $packageNames) {
         $toggle = Toggle-In $settingsWindow $name
-        if ($change -and $name -ne $alreadySet -and ($toggle.Current.ToggleState -eq 'On') -ne $on) { $toggle.Toggle() }
+        if ($change -and $name -notin $alreadySet -and ($toggle.Current.ToggleState -eq 'On') -ne $on) { $toggle.Toggle() }
         $null = Wait-For { ($toggle.Current.ToggleState -eq 'On') -eq $on } "Windows switch for $name" 9
         Write-Result "Windows Settings: $name = $($toggle.Current.ToggleState)."
     }
@@ -191,10 +191,12 @@ static class Probe {
     # First activation must write the initial user consent as well as the state.
     Open-Application
     Press '{F5}'
-    Focus-Probe $desktopPackage 'Wyłączony w Windows'
-    Press '^e'
-    $null = Expect-Focus ('^' + $desktopPackage + '\s*•\s*Włączony w Windows')
-    Assert-WindowsSettings $true $true $desktopPackage
+    foreach ($name in $packageNames) {
+        Focus-Probe $name 'Wyłączony w Windows'
+        Press '^e'
+        $null = Expect-Focus ('^' + $name + '\s*•\s*Włączony w Windows')
+    }
+    Assert-WindowsSettings $true $true $packageNames
     Assert-WindowsSettings $false $true
     $hashes = @{}
     foreach ($probe in $baseSources) {
