@@ -29,6 +29,7 @@ internal static partial class Checks
             CatalogAndInterface();
             CheckUpdateBehavior();
             CheckStartupDiscovery();
+            CheckStartupApprovalFlags();
             if (args.Contains("--guest"))
                 Fixture();
             Console.WriteLine($"{assertions} checks passed.");
@@ -100,6 +101,23 @@ internal static partial class Checks
         Console.WriteLine($"Catalogs: {TextCatalog.All.Count()} keys in 8 languages, including plural-free format placeholders.");
 
         static string[] Variables(string value) => Regex.Matches(value, @"\{\d+\}").Select(match => match.Value).OrderBy(x => x).ToArray();
+    }
+
+    private static void CheckStartupApprovalFlags()
+    {
+        var record = new byte[12];
+        foreach (byte flag in new byte[] { 0, 2, 6 })
+        {
+            record[0] = flag;
+            Require(StartupApproval.IsDisabled(record) == false, $"Enabled Windows approval flag {flag}");
+            record[0] = (byte)(flag + 1);
+            Require(StartupApproval.IsDisabled(record) == true, $"Disabled Windows approval flag {flag + 1}");
+        }
+        record[1] = 1;
+        Require(StartupApproval.IsDisabled(record) is null, "Unrecognized approval flags are left alone");
+        Require(StartupApproval.IsDisabled(new byte[4]) is null, "An unexpected approval length is rejected");
+        Require(StartupApproval.IsDisabled("1") is null, "Approval must have binary type");
+        Require(StartupApproval.IsDisabled(null) == false, "An absent approval defaults to enabled");
     }
 
     private static void CatalogAndInterface()
@@ -212,7 +230,7 @@ internal static partial class Checks
         try
         {
             key.SetValue(id.Name, raw, RegistryValueKind.ExpandString);
-            var original = RegistryEntries.Read(id, false)!;
+            var original = RegistryEntries.Read(id)!;
             var initial = new ViewEntry(original, null, true, true);
             key.SetValue(id.Name, raw + " ", RegistryValueKind.ExpandString);
             Throws(Problem.Changed, () => engine.Apply(initial, Change.RemoveAndGuard));
@@ -232,7 +250,7 @@ internal static partial class Checks
             Require(store.Locked(state => state.History.Any(item => item.Kind == ActivityKind.Blocked && item.Entry == id.Name)), "Guard action in history");
             engine.Apply(new ViewEntry(original, saved, false, true), Change.StopGuarding);
             key.SetValue(id.Name, raw + " different", RegistryValueKind.ExpandString);
-            var other = RegistryEntries.Read(id, false)!;
+            var other = RegistryEntries.Read(id)!;
             Throws(Problem.Occupied, () => engine.Apply(new ViewEntry(other, Find(store, id), true, true), Change.Restore));
             key.DeleteValue(id.Name);
             engine.Apply(new ViewEntry(original, Find(store, id), false, true), Change.Restore);
@@ -261,7 +279,7 @@ internal static partial class Checks
         var engine = new StartupEngine(scope, store);
         try
         {
-            var current = StartupFolders.Read(id, userApproval: scope == StartupScope.User, describe: true)!;
+            var current = StartupFolders.Read(id, describe: true)!;
             Require(current.Target?.EndsWith("cmd.exe", StringComparison.OrdinalIgnoreCase) == true, "Shortcut target read correctly");
             engine.Apply(new ViewEntry(current, null, true, true), Change.RemoveAndGuard);
             Require(!File.Exists(path), "Shortcut removed");
@@ -337,7 +355,7 @@ internal static partial class Checks
         {
             string command = $"\"{Path.Combine(Environment.SystemDirectory, "cmd.exe")}\" /d /q /c exit 0";
             key.SetValue(id.Name, command);
-            StartupEntry current = RegistryEntries.Read(id, true)!;
+            StartupEntry current = RegistryEntries.Read(id)!;
             engine.Apply(new ViewEntry(current, null, true, true), Change.Delay, 15);
             var copy = Find(store, id);
             var task = new EntryId(StartupKind.Task, StartupScope.Machine, "", copy.Original.DelayTask!);

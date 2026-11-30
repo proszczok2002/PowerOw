@@ -4,11 +4,11 @@ internal enum StartupKind { Registry, StartupFolder, Task, Service, Driver, Syst
 internal enum StartupScope { User, Machine }
 
 [Flags]
-internal enum EntryActions { None = 0, Disable = 1, Remove = 2, Enable = 4, Delay = 8 }
+internal enum EntryActions { None = 0, Disable = 1, Remove = 2, Enable = 4, Delay = 8, DisableInWindows = 16 }
 
 internal enum EntryState { Active, WindowsDisabled, Manual, Disabled, Removed, Delayed, ReadOnly }
 internal enum SavedMode { Disabled, Removed, Delayed }
-internal enum Change { Disable, Remove, DisableAndGuard, RemoveAndGuard, Restore, Enable, StopGuarding, Delay, ForgetBackup }
+internal enum Change { Disable, Remove, DisableAndGuard, RemoveAndGuard, Restore, Enable, StopGuarding, Delay, ForgetBackup, DisableInWindows }
 
 internal enum ActivityKind { Disabled, Removed, Reenabled, RuleRemoved, Blocked, Failed, Delayed, Detected }
 internal enum Problem

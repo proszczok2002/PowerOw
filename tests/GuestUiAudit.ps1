@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory=$true)][ValidateSet('Setup','App','Tray','SettingsOff','SettingsOn','PrepareUninstall','ObserveUninstall','VerifyUninstall',
         'UpdatePaused','UpdateBackground','UpdateRetry','UpdateFromTray','VerifyUpdate','Support','Notifications','StartupSources','VerifyStartupHistory',
-        'NotificationsPaused')][string]$Stage,
+        'NotificationsPaused','StartupManagement')][string]$Stage,
     [switch]$ExistingProtectionRule,
     [switch]$UseDefault,
     [switch]$AttachedSetup,
@@ -16,7 +16,8 @@ param(
     [switch]$TaskMissing,
     [ValidateSet('Both','Logon','Protection')][string]$SettingsToChange = 'Both',
     [ValidatePattern('^v\d+\.\d+(\.\d+){0,2}$')][string]$ExpectedUpdateVersion = 'v1.0.1',
-    [ValidatePattern('^[0-9a-f]{5}$')][string]$StartupProbeTag
+    [ValidatePattern('^[0-9a-f]{5}$')][string]$StartupProbeTag,
+    [ValidateSet('Switches','EnableAfterRestart','VerifyLogon','Cleanup')][string]$ManagementPhase = 'Switches'
 )
 $ErrorActionPreference = 'Stop'
 $root = 'C:\PowerOwAuditFinal'
@@ -342,10 +343,12 @@ function Verify-StartupHistory([string[]]$expected) {
 Set-Content -LiteralPath $record -Encoding UTF8 -Value ("PowerOw audit " + $Stage)
 $reader = $null
 try {
-    if ($Stage -notin 'PrepareUninstall','VerifyUninstall','VerifyUpdate') { $reader = Start-Reader }
+    if ($Stage -notin 'PrepareUninstall','VerifyUninstall','VerifyUpdate' -and
+        !($Stage -eq 'StartupManagement' -and $ManagementPhase -in 'VerifyLogon','Cleanup')) { $reader = Start-Reader }
     switch ($Stage) {
         'Notifications' { Test-StartupNotifications }
         'StartupSources' { . (Join-Path $PSScriptRoot 'GuestStartupSources.ps1') }
+        'StartupManagement' { . (Join-Path $PSScriptRoot 'GuestStartupManagement.ps1') }
         'VerifyStartupHistory' {
             if (!$StartupProbeTag) { throw 'Set the tag of the completed StartupSources trial.' }
             $journal = Join-Path $env:LOCALAPPDATA 'PowerOw\startup.json'
@@ -476,7 +479,7 @@ try {
             Press '^e'
             Accept-Confirmation
             $null = Wait-For { Has-Fixture } 'restored registry value'
-            $null = Expect-Focus 'Próba dostępności.*Zarejestrowany'
+            $null = Expect-Focus 'Próba dostępności.*Włączony w Windows'
             Press '^g'
             Accept-Confirmation
             $null = Wait-For { -not (Has-Fixture) } 'protected fixture for Settings tests'

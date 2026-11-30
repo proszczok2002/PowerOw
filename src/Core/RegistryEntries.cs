@@ -6,7 +6,6 @@ internal static class RegistryEntries
 {
     internal const string Current = @"Software\Microsoft\Windows\CurrentVersion\";
     internal const string WindowsNt = @"Software\Microsoft\Windows NT\CurrentVersion\";
-    private const string Approval = Current + @"Explorer\StartupApproved\";
 
     internal sealed record Site(string Code, StartupScope Scope, RegistryView View, string Path, string? ApprovalName, bool Editable)
     {
@@ -46,7 +45,7 @@ internal static class RegistryEntries
                     continue;
                 foreach (string name in key.GetValueNames())
                 {
-                    var item = Read(site, key, name, includeUser);
+                    var item = Read(site, key, name);
                     if (item is not null)
                         scan.Entries.Add(item);
                 }
@@ -55,53 +54,41 @@ internal static class RegistryEntries
         }
     }
 
-    internal static StartupEntry? Read(EntryId id, bool userApproval)
+    internal static StartupEntry? Read(EntryId id, bool describe = true)
     {
         Site site = GetSite(id);
         using var key = site.Open();
-        return key is null ? null : Read(site, key, id.Name, userApproval);
+        return key is null ? null : Read(site, key, id.Name, describe);
     }
 
-    private static StartupEntry? Read(Site site, RegistryKey key, string name, bool userApproval)
+    private static StartupEntry? Read(Site site, RegistryKey key, string name, bool describe = true)
     {
         if (key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) is not string text)
             return null;
         var type = key.GetValueKind(name);
         bool own = string.Equals(name, "PowerOw", StringComparison.OrdinalIgnoreCase)
             && site.Code == "MachineRun";
-        bool disabled = site.ApprovalName != null && IsWindowsDisabled(site.Scope, site.ApprovalName, name, userApproval);
-        EntryActions actions = site.Editable && !own ? EntryActions.Disable | EntryActions.Remove : EntryActions.None;
-        if (site.Code == "UserRun" && !disabled && CommandPath.CanDelay(text, type).HasValue)
-            actions |= EntryActions.Delay;
         var id = new EntryId(StartupKind.Registry, site.Scope, site.Code, name);
         string? target = CommandPath.Target(text);
         bool system = own || (name.Equals("SecurityHealth", StringComparison.OrdinalIgnoreCase)
             && string.Equals(target, Path.Combine(Environment.SystemDirectory, "SecurityHealthSystray.exe"), StringComparison.OrdinalIgnoreCase));
-        return new StartupEntry(id, name, site.Display, text, target,
-            disabled ? EntryState.WindowsDisabled : EntryState.Active, actions, $"{type}\n{text}", WindowsComponent: system);
+        var (state, approvalAction) = describe && site.ApprovalName is { } approval
+            ? StartupApproval.Describe(site.Scope, approval, name) : (EntryState.Active, EntryActions.None);
+        bool editable = site.Editable && !system && name.Length > 0;
+        EntryActions actions = editable ? EntryActions.Disable | EntryActions.Remove | approvalAction : EntryActions.None;
+        if (editable && site.Code == "UserRun" && state == EntryState.Active && CommandPath.CanDelay(text, type).HasValue)
+            actions |= EntryActions.Delay;
+        return new StartupEntry(id, name, site.Display, text, target, state, actions, $"{type}\n{text}", WindowsComponent: system);
     }
 
-    internal static bool IsWindowsDisabled(StartupScope scope, string location, string name, bool userOverride)
+    internal static void SetWindowsStartup(StartupEntry entry, bool enabled)
     {
-        // Explorer's observed 12-byte records are display hints. Writes use the original entry and preserve Explorer data.
-        if (userOverride && ReadApproval(RegistryHive.CurrentUser) is bool user)
-            return user;
-        return scope == StartupScope.Machine && ReadApproval(RegistryHive.LocalMachine) is true;
-
-        bool? ReadApproval(RegistryHive hive)
-        {
-            using var key = Open(hive, RegistryView.Registry64, Approval + location);
-            return key?.GetValue(name) switch
-            {
-                byte[] { Length: 12 } blob when blob[1] == 0 && blob[2] == 0 && blob[3] == 0 => blob[0] switch
-                {
-                    2 or 6 => false,
-                    3 or 7 => true,
-                    _ => null
-                },
-                _ => null
-            };
-        }
+        var site = WritableSite(entry.Id);
+        if (site.ApprovalName is not { } approval)
+            throw new StartupException(Problem.ReadOnly);
+        if (Read(entry.Id, describe: false) is not { WindowsComponent: false } live || live.Revision != entry.Revision)
+            throw new StartupException(Problem.Changed);
+        StartupApproval.Set(site.Scope, approval, entry.Id.Name, enabled);
     }
 
     internal static Snapshot Capture(StartupEntry entry)
@@ -120,7 +107,7 @@ internal static class RegistryEntries
     {
         Site site = WritableSite(entry.Id);
         using var key = site.Open(write: true) ?? throw new StartupException(Problem.Changed);
-        if (Read(site, key, entry.Id.Name, userApproval: false)?.Revision != entry.Revision)
+        if (Read(site, key, entry.Id.Name, describe: false)?.Revision != entry.Revision)
             throw new StartupException(Problem.Changed);
         key.DeleteValue(entry.Id.Name, throwOnMissingValue: true);
     }

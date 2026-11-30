@@ -127,10 +127,14 @@ internal sealed class StartupEngine(StartupScope scope, StateStore store, Startu
                 throw new StartupException(Problem.Changed);
             switch (change)
             {
-                case Change.Enable when saved is null && current is { Id.Kind: StartupKind.Task, State: EntryState.WindowsDisabled }
-                    && current.Actions.HasFlag(EntryActions.Enable):
-                    Tasks.Enable(current);
-                    StateStore.Log(state, ActivityKind.Reenabled, current);
+                case Change.Enable or Change.DisableInWindows when saved is null && current is not null:
+                    bool enable = change == Change.Enable;
+                    if (current.State != selected.Entry.State || current.State != (enable ? EntryState.WindowsDisabled : EntryState.Active))
+                        throw new StartupException(Problem.Changed);
+                    if (!current.Actions.HasFlag(enable ? EntryActions.Enable : EntryActions.DisableInWindows))
+                        throw new StartupException(Problem.ReadOnly);
+                    SetWindowsStartup(current, enable);
+                    StateStore.Log(state, enable ? ActivityKind.Reenabled : ActivityKind.Disabled, current);
                     store.Save(state);
                     break;
                 case Change.Restore when saved is not null:
@@ -365,6 +369,19 @@ internal sealed class StartupEngine(StartupScope scope, StateStore store, Startu
     private static bool NeedsChange(StartupEntry entry, bool delete) =>
         entry.Id.Kind is StartupKind.Registry or StartupKind.StartupFolder || delete || entry.Active;
 
+    private static void SetWindowsStartup(StartupEntry current, bool enabled)
+    {
+        switch (current.Id.Kind)
+        {
+            case StartupKind.Registry: RegistryEntries.SetWindowsStartup(current, enabled); break;
+            case StartupKind.StartupFolder: StartupFolders.SetWindowsStartup(current, enabled); break;
+            case StartupKind.Packaged: PackagedEntries.SetWindowsStartup(current, enabled); break;
+            case StartupKind.Task when enabled: Tasks.Enable(current); break;
+            case StartupKind.Service when enabled: Services.EnableAutomatically(current); break;
+            default: throw new StartupException(Problem.ReadOnly);
+        }
+    }
+
     private static void Mutate(StartupEntry current, bool delete)
     {
         if (!current.Actions.HasFlag(delete ? EntryActions.Remove : EntryActions.Disable))
@@ -395,10 +412,11 @@ internal sealed class StartupEngine(StartupScope scope, StateStore store, Startu
 
     private StartupEntry? Read(EntryId id, bool lightweight = false) => id.Kind switch
     {
-        StartupKind.Registry => RegistryEntries.Read(id, IsUser && !lightweight),
-        StartupKind.StartupFolder => StartupFolders.Read(id, IsUser, describe: !lightweight),
+        StartupKind.Registry => RegistryEntries.Read(id, describe: !lightweight),
+        StartupKind.StartupFolder => StartupFolders.Read(id, describe: !lightweight),
         StartupKind.Task => Tasks.Read(id),
         StartupKind.Service => Services.Read(id),
+        StartupKind.Packaged when !lightweight => PackagedEntries.Read(id),
         _ => throw new StartupException(Problem.ReadOnly)
     };
 

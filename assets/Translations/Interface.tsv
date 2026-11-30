@@ -39,6 +39,7 @@ User	This account	To konto	Dieses Konto	Эта учётная запись	Ovaj 
 Machine	This computer	Ten komputer	Dieser Computer	Этот компьютер	Ovo računalo	Cet ordinateur	Este equipo	此计算机
 EntryState.Active	Registered	Zarejestrowany	Registriert	Зарегистрировано	Registrirano	Inscrite	Registrada	已注册
 EntryState.WindowsDisabled	Disabled in Windows	Wyłączony w Windows	In Windows deaktiviert	Отключено в Windows	Onemogućeno u Windowsu	Désactivée dans Windows	Desactivada en Windows	已在 Windows 中禁用
+WindowsEnabled	Enabled in Windows	Włączony w Windows	In Windows aktiviert	Включено в Windows	Omogućeno u Windowsu	Activée dans Windows	Activada en Windows	已在 Windows 中启用
 EntryState.Manual	Manual or trigger start	Ręcznie lub przez wyzwalacz	Manuell oder durch Auslöser	Вручную или по триггеру	Ručno ili okidačem	Manuel ou sur déclencheur	Manual o por desencadenador	手动或触发启动
 EntryState.Disabled	Disabled	Wyłączony	Deaktiviert	Отключено	Onemogućeno	Désactivée	Desactivada	已禁用
 EntryState.Removed	Removed	Usunięty	Entfernt	Удалено	Uklonjeno	Supprimée	Eliminada	已移除
@@ -61,6 +62,7 @@ Disable	&Disable	&Wyłącz	&Deaktivieren	&Отключить	&Onemogući	&Désac
 Remove	Re&move…	&Usuń…	&Entfernen…	&Удалить…	&Ukloni…	&Supprimer…	E&liminar…	移除…
 Restore	&Restore or enable…	&Przywróć lub włącz…	&Wiederherstellen oder aktivieren…	&Восстановить или включить…	&Vrati ili omogući…	&Rétablir ou activer…	&Restaurar o activar…	恢复或启用…
 Enable	Enable again	Włącz ponownie	Wieder aktivieren	Включить снова	Ponovo omogući	Réactiver	Volver a activar	重新启用
+DisableInWindows	Disable in Windows	Wyłącz w Windows	In Windows deaktivieren	Отключить в Windows	Onemogući u Windowsu	Désactiver dans Windows	Desactivar en Windows	在 Windows 中禁用
 DisableAndGuard	Disable and &protect…	Wyłącz i &pilnuj…	Deaktivieren und &schützen…	Отключить и &защитить…	Onemogući i &zaštiti…	Désactiver et &protéger…	Desactivar y &proteger…	禁用并保护…
 RemoveAndGuard	Remove and protect…	Usuń i pilnuj…	Entfernen und schützen…	Удалить и защитить…	Ukloni i zaštiti…	Supprimer et protéger…	Eliminar y proteger…	移除并保护…
 StopGuarding	Stop protecting this entry	Przestań pilnować wpisu	Schutz dieses Eintrags beenden	Снять защиту с записи	Prekini zaštitu ovog unosa	Cesser de protéger cette entrée	Dejar de proteger esta entrada	停止保护此启动项

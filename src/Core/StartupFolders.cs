@@ -19,7 +19,7 @@ internal static class StartupFolders
                 foreach (string file in Directory.EnumerateFiles(directory))
                 {
                     var id = new EntryId(StartupKind.StartupFolder, scope, "", Path.GetFileName(file));
-                    var item = Read(id, includeUser, describe: true);
+                    var item = Read(id, describe: true);
                     if (item is not null)
                         scan.Entries.Add(item);
                 }
@@ -28,7 +28,7 @@ internal static class StartupFolders
         }
     }
 
-    internal static StartupEntry? Read(EntryId id, bool userApproval, bool describe)
+    internal static StartupEntry? Read(EntryId id, bool describe)
     {
         if (id.Name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))
             return null;
@@ -51,10 +51,18 @@ internal static class StartupFolders
             else
                 target = null;
         }
-        bool disabled = describe && RegistryEntries.IsWindowsDisabled(id.Scope, "StartupFolder", id.Name, userApproval);
-        return new StartupEntry(id, id.Name, file, command, target,
-            disabled ? EntryState.WindowsDisabled : EntryState.Active, actions,
+        var (state, approvalAction) = describe ? StartupApproval.Describe(id.Scope, StartupApproval.Folder, id.Name)
+            : (EntryState.Active, EntryActions.None);
+        return new StartupEntry(id, id.Name, file, command, target, state, link ? actions : actions | approvalAction,
             FormattableString.Invariant($"{info.Length}|{info.LastWriteTimeUtc.Ticks}|{(int)info.Attributes}"));
+    }
+
+    internal static void SetWindowsStartup(StartupEntry entry, bool enabled)
+    {
+        _ = MutablePath(entry.Id);
+        if (Read(entry.Id, describe: false)?.Revision != entry.Revision)
+            throw new StartupException(Problem.Changed);
+        StartupApproval.Set(entry.Id.Scope, StartupApproval.Folder, entry.Id.Name, enabled);
     }
 
     internal static Snapshot Capture(StartupEntry item, string vault)
@@ -66,10 +74,10 @@ internal static class StartupFolders
         string backup = SafePaths.Child(vault, id);
         try
         {
-            if (Read(item.Id, false, false)?.Revision != item.Revision)
+            if (Read(item.Id, describe: false)?.Revision != item.Revision)
                 throw new StartupException(Problem.Changed);
             File.Copy(original, backup);
-            if (Read(item.Id, false, false)?.Revision != item.Revision)
+            if (Read(item.Id, describe: false)?.Revision != item.Revision)
                 throw new StartupException(Problem.Changed);
             return new Snapshot(item, BackupFile: id, BackupHash: Hash(backup));
         }
@@ -83,7 +91,7 @@ internal static class StartupFolders
     internal static void Remove(StartupEntry current)
     {
         string file = MutablePath(current.Id);
-        if (Read(current.Id, false, false)?.Revision != current.Revision)
+        if (Read(current.Id, describe: false)?.Revision != current.Revision)
             throw new StartupException(Problem.Changed);
         File.Delete(file);
     }

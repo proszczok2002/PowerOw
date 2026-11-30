@@ -169,7 +169,7 @@ internal sealed class MainForm : Form
         app.Add(new ToolStripSeparator());
         Add(app, "Exit", () => ExitRequested?.Invoke());
         var entry = top["MenuEntry"].DropDownItems;
-        foreach (Change command in new[] { Change.Disable, Change.Restore, Change.Enable, Change.Remove, Change.DisableAndGuard,
+        foreach (Change command in new[] { Change.Disable, Change.Restore, Change.Enable, Change.DisableInWindows, Change.Remove, Change.DisableAndGuard,
                      Change.RemoveAndGuard, Change.StopGuarding, Change.Delay, Change.ForgetBackup })
         {
             var item = new ToolStripMenuItem();
@@ -200,6 +200,10 @@ internal sealed class MainForm : Form
         namedItems["ContextInspect"] = inspectContext;
         namedItems["ContextCopyDetails"] = copyContext;
         namedItems["ContextOpenLocation"] = openContext;
+        var windowsContext = new ToolStripMenuItem();
+        windowsContext.Click += (_, _) => Launch("ms-settings:startupapps");
+        context.Items.Add(windowsContext);
+        namedItems["ContextWindowsSettings"] = windowsContext;
         var view = top["MenuView"].DropDownItems;
         Add(view, "Refresh", async () => await RefreshAsync(), Keys.F5);
         Add(view, "FocusSearch", () => { search.Focus(); search.SelectAll(); }, Keys.Control | Keys.F);
@@ -374,7 +378,8 @@ internal sealed class MainForm : Form
         ? text["System." + entry.Id.Site] : text["Kind." + entry.Id.Kind];
 
     private string StateName(ViewEntry row) =>
-        text["EntryState." + row.Entry.State] +
+        text[row.Entry.State == EntryState.Active && row.Entry.Actions.HasFlag(EntryActions.DisableInWindows)
+            ? "WindowsEnabled" : "EntryState." + row.Entry.State] +
         (row.Saved?.Guard == true ? " · " + text["Guarded"] : "") +
         (row.Saved?.Pending == true ? " · " + text["Pending"] : "");
 
@@ -452,6 +457,7 @@ internal sealed class MainForm : Form
         namedItems["Inspect"].Enabled = namedItems["ContextInspect"].Enabled = selected.Length == 1 && !busy;
         namedItems["OpenLocation"].Enabled = namedItems["ContextOpenLocation"].Enabled = selected.Length == 1;
         namedItems["CopyDetails"].Enabled = namedItems["ContextCopyDetails"].Enabled = selected.Length > 0;
+        namedItems["ContextWindowsSettings"].Visible = selected.Any(row => row.Entry.Id.Kind == StartupKind.Packaged);
         pause.Enabled = namedItems["Pause"].Enabled = !busy && inventory is { StateProblem: null };
         reload.Enabled = namedItems["Refresh"].Enabled = !busy;
     }
@@ -493,6 +499,7 @@ internal sealed class MainForm : Form
         {
             Change.Restore => row.Saved is not null,
             Change.Enable => row.Saved is null && row.Entry.State == EntryState.WindowsDisabled && cap.HasFlag(EntryActions.Enable),
+            Change.DisableInWindows => row.Saved is null && row.Entry.State == EntryState.Active && cap.HasFlag(EntryActions.DisableInWindows),
             Change.StopGuarding => row.Saved?.Guard == true,
             Change.ForgetBackup => row.Saved is { Guard: false, Mode: not SavedMode.Delayed },
             Change.Delay => row.Saved is null && row.Entry.State == EntryState.Active && cap.HasFlag(EntryActions.Delay),
@@ -521,8 +528,17 @@ internal sealed class MainForm : Form
                 return;
             seconds = delay;
         }
-        else if (action is not (Change.Enable or Change.StopGuarding) && !Confirm(action, selected))
-            return;
+        else
+        {
+            bool confirm = action switch
+            {
+                Change.Enable => selected.Any(row => row.Entry.Id.Kind == StartupKind.Service),
+                Change.DisableInWindows or Change.StopGuarding => false,
+                _ => true
+            };
+            if (confirm && !Confirm(action, selected))
+                return;
+        }
         SetBusy(true);
         var failures = new List<string>();
         try
@@ -565,6 +581,7 @@ internal sealed class MainForm : Form
             Change.Disable => "ConfirmDisable",
             Change.DisableAndGuard => "ConfirmDisableGuard",
             Change.Restore => "ConfirmRestore",
+            Change.Enable => "ConfirmEnableServices",
             Change.ForgetBackup => "ConfirmForget",
             _ => "ConfirmDisable"
         };

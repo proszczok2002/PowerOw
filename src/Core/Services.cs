@@ -67,9 +67,11 @@ internal static class Services
         string title = key.GetValue("DisplayName") as string ?? name;
         if (title.StartsWith('@'))
             title = name;
+        EntryActions actions = driver || system || (type & 0x40) != 0 ? EntryActions.None
+            : EntryActions.Disable | (start == Disabled ? EntryActions.Enable : EntryActions.None);
         return new StartupEntry(id, title, $@"HKLM\{RegistryPath}\{name}", command, library ?? target,
             start == Disabled ? EntryState.WindowsDisabled : start == Demand ? EntryState.Manual : EntryState.Active,
-            driver || system || (type & 0x40) != 0 ? EntryActions.None : EntryActions.Disable,
+            actions,
             FormattableString.Invariant($"{type}|{start}|{delayed}|{command}|{library}|{key.GetValue("ObjectName")}"),
             name, system);
     }
@@ -91,6 +93,14 @@ internal static class Services
         if (Read(entry.Id)?.Revision != entry.Revision)
             throw new StartupException(Problem.Changed);
         SetStart(service, Disabled);
+    }
+
+    internal static void EnableAutomatically(StartupEntry entry)
+    {
+        using var service = OpenEditable(entry.Id);
+        if (Query(service).StartType != Disabled || Read(entry.Id)?.Revision != entry.Revision)
+            throw new StartupException(Problem.Changed);
+        SetStart(service, Auto);
     }
 
     internal static bool CanRestore(Snapshot snapshot, StartupEntry current) =>
@@ -125,7 +135,7 @@ internal static class Services
     private static ServiceHandle OpenEditable(EntryId id)
     {
         Validate(id);
-        if (Read(id) is not { Actions: EntryActions.Disable } || id.Kind != StartupKind.Service)
+        if (id.Kind != StartupKind.Service || Read(id) is not { } entry || !entry.Actions.HasFlag(EntryActions.Disable))
             throw new StartupException(Problem.ReadOnly);
         using var manager = OpenSCManager(null, null, 1);
         if (manager.IsInvalid)
