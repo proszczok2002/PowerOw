@@ -1,5 +1,15 @@
 # Audyt PowerOw
 
+## Wydanie 1.07 (v1.0.7)
+
+Na testowym Windows 11 ustawiono suwak UAC na **Nigdy nie powiadamiaj**. Rejestr wskazywał `EnableLUA=1` i `ConsentPromptBehaviorAdmin=0`. Zwykła sesja z gotowym Eksploratorem zakończyła aktualizację już w 1.06. Windows zgodnie z ustawieniem podniósł uprawnienia bez dodatkowego monitu. [Jak działa UAC](https://learn.microsoft.com/en-us/windows/win32/secauthz/user-account-control)
+
+W prywatnym procesie testowym wywołano produkcyjny kod aktualizacji. 1.06 odmówiła przy zapisanym podniesionym tokenie i przy braku zapisanego tokenu. Gdy stan początkowy zawierał ograniczony token powiązany z tokenem administratora, Windows zwrócił kod 1346. 1.07 we wszystkich trzech próbach pobrała ograniczony token z działającego Eksploratora, a uruchomiony instalator zakończył pracę kodem 0. Token, konto i sesja rzeczywistego Eksploratora pozostały oryginalne. Każda próba sprawdzała sumę instalatora i użytej biblioteki PowerOw. [Dokumentacja duplikowania tokenów](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwduplicatetoken)
+
+Po przywróceniu domyślnego UAC powtórzono próbę z zapisanym podniesionym tokenem. Windows pokazał rzeczywisty monit dla końcowego instalatora 1.07. Po potwierdzeniu instalator zakończył pracę kodem 0. NVDA odczytał przygotowanie, pasek postępu i opis zmian. Klawiaturą sprawdzono skopiowanie opisu, zamknięcie okna oraz otwarcie PowerOw.
+
+Przebieg automatyczny objął 217 kluczy w ośmiu językach oraz 24 kombinacje języka i motywu. Zaliczył 3895 kontroli.
+
 ## Wydanie 1.06 (v1.0.6)
 
 Instalator rozróżnia odmowę uprawnień, niedozwoloną ścieżkę, zajęty katalog, błąd odczytu i błąd uruchomienia sprawdzania. Przy awarii uruchomienia zapisuje oryginalny kod Windows i opis systemowy. Gdy sprawdzanie wykaże problem z katalogiem, log podaje jego element i powód odmowy. [Dokumentacja Inno Setup Exec](https://jrsoftware.org/inno-setup/documentation/topic_isxfunc_exec.htm)
