@@ -24,6 +24,8 @@ Przy włączonej ochronie PowerOw sprawdza najnowsze stabilne wydanie z GitHuba 
 
 Po wybraniu **Tak** otworzy się okno postępu. Tab prowadzi przez stan pobierania, pasek postępu i przycisk **Anuluj**. PowerOw weryfikuje rozmiar i SHA-256 instalatora przed monitem UAC. Po zaakceptowaniu UAC zobaczysz kompaktowy pasek i procent instalacji. Po zakończeniu fokus trafia do pola **Opis zmian** tylko do odczytu. Naciśnij Tab, aby przejść do **Zamknij**, **Skopiuj do schowka** lub **Otwórz PowerOw**. **Zamknij** pozostawia program w zasobniku. Jeśli potrzebna jest akceptacja nowych warunków składników SDK, uruchom pełny kreator z najnowszego wydania.
 
+Wbudowana aktualizacja oczekuje pulpitu Windows z włączonym trybem zatwierdzania przez administratora UAC. Jeżeli ten tryb jest całkowicie wyłączony, użyj pełnego instalatora lub przywróć domyślną konfigurację UAC i uruchom ponownie Windows. [Ustawienia UAC w Windows](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration)
+
 PowerOw odczytuje wersję, opis i sumę instalatora z publicznego pliku dołączonego do najnowszego wydania. Sprawdza go według ustawionego harmonogramu także podczas limitu zapasowego API GitHuba. Jeśli starszy PowerOw zgłasza błąd sprawdzania, pobierz aktualny instalator bezpośrednio z Releases. Ręczna aktualizacja zachowuje bieżące ustawienia autostartu i ochrony. Zmienisz je w **Ustawieniach PowerOw**. [Pobierz instalator](https://github.com/proszczok2002/PowerOw/releases/latest/download/PowerOw-Setup.exe)
 
 ### Zarządzanie autostartem
@@ -102,6 +104,8 @@ While protection is on, PowerOw notifies you of new Registry and Startup folder 
 
 Use **Support and contact** for the issue tracker, the author’s site and optional donations. Build on Windows using .NET SDK 10 and Inno Setup 6.7.2. [Report a problem](https://github.com/proszczok2002/PowerOw/issues) [Author’s site](https://proszczok.pl/) [MIT license](LICENSE) [Third-party notices](THIRD-PARTY-NOTICES.md)
 
+The built-in updater requires Windows UAC Admin Approval Mode. If that mode is fully disabled, open the full installer manually or restore the default UAC settings and restart Windows.
+
 ## Deutsch
 
 PowerOw verwaltet den Windows-Autostart und kann Einträge deaktivieren, entfernen, wiederherstellen und vor einer erneuten Registrierung schützen. Laden Sie `PowerOw-Setup.exe` herunter, vergleichen Sie die SHA-256-Prüfsumme und bestätigen Sie die Administratorabfrage. Wählen Sie Sprache und Zielordner, akzeptieren Sie die Bedingungen für die Windows-SDK-Komponenten und wählen Sie die Optionen für Desktopverknüpfung, Anmeldestart und Schutz. [Neueste Version](https://github.com/proszczok2002/PowerOw/releases/latest)
@@ -115,6 +119,8 @@ Bei aktivem Schutz meldet PowerOw neue Autostarteinträge auch aus dem Infoberei
 Wählen Sie einen Eintrag mit dem Status **In Windows deaktiviert** und drücken Sie **Strg+E** oder wählen Sie **Wieder aktivieren**. **In Windows deaktivieren** ändert den Windows-Schalter für `Run`-Einträge, Autostartordner und unterstützte MSIX/UWP-Aufgaben. Nach einer Änderung in den Windows-Einstellungen aktualisieren Sie die Liste mit **F5**. Bei zuvor außerhalb von PowerOw deaktivierten Diensten bestätigen Sie den automatischen Start. Windows-Richtlinien gelten weiterhin.
 
 Ein kompaktes Fenster zeigt die Vorbereitung und den Installationsfortschritt. Danach können Sie die Änderungen lesen oder kopieren, PowerOw öffnen oder den Hinweis schließen. PowerOw liest die Version auch bei ausgeschöpftem REST-API-Kontingent aus einer Datei der neuesten GitHub-Veröffentlichung. Bei einem manuellen Update bleiben die aktuellen Einstellungen für den Start bei der Anmeldung und den Schutz erhalten.
+
+Der integrierte Updater benötigt den Administratorbestätigungsmodus der Windows-Benutzerkontensteuerung. Ist er vollständig deaktiviert, verwenden Sie das vollständige Setup oder stellen Sie die UAC-Standardeinstellungen wieder her und starten Sie Windows neu.
 
 ## Русский
 
@@ -130,6 +136,8 @@ PowerOw управляет автозагрузкой Windows. Записи мо
 
 Одно компактное окно показывает подготовку и ход установки. Затем можно прочитать или скопировать список изменений, открыть PowerOw или закрыть список. PowerOw получает версию из файла последнего выпуска GitHub даже при исчерпании лимита REST API. При обновлении через полный установщик сохраняются текущие параметры запуска при входе и защиты.
 
+Для встроенного обновления требуется режим одобрения администратором UAC. Если он полностью отключён, запустите полный установщик вручную либо восстановите стандартные настройки UAC и перезапустите Windows.
+
 ## Hrvatski
 
 PowerOw upravlja automatskim pokretanjem u sustavu Windows. Unose možete onemogućiti, ukloniti, vratiti i zaštititi od ponovnog dodavanja. Preuzmite `PowerOw-Setup.exe`, provjerite SHA-256 i potvrdite administratorski upit. Odaberite jezik i odredišnu mapu, prihvatite uvjete za komponente Windows SDK-a te odaberite prečac, pokretanje pri prijavi i zaštitu. [Najnovije izdanje](https://github.com/proszczok2002/PowerOw/releases/latest)
@@ -143,6 +151,8 @@ Dok je zaštita uključena, PowerOw prikazuje obavijesti o novim unosima automat
 Odaberite unos sa stanjem **Onemogućeno u Windowsu** i pritisnite **Ctrl+E** ili odaberite **Ponovo omogući**. Naredba **Onemogući u Windowsu** mijenja postavku sustava Windows za unose `Run`, mape za pokretanje i podržane zadatke MSIX/UWP. Nakon promjene u postavkama sustava Windows pritisnite **F5**. Za usluge onemogućene izvan PowerOwa potvrdite automatsko pokretanje. Pravila sustava Windows i dalje vrijede.
 
 Isti sažeti prozor prikazuje pripremu i napredak instalacije. Zatim možete pročitati ili kopirati opis promjena, otvoriti PowerOw ili zatvoriti opis. PowerOw čita verziju iz datoteke najnovijeg izdanja na GitHubu i kad je kvota REST API-ja iscrpljena. Ručno ažuriranje zadržava trenutačne postavke pokretanja pri prijavi i zaštite.
+
+Ugrađeno ažuriranje zahtijeva način administratorskog odobrenja u postavkama UAC-a. Ako je taj način u potpunosti isključen, pokrenite puni instalacijski program ili vratite zadane postavke UAC-a i ponovno pokrenite Windows.
 
 ## Français
 
@@ -158,6 +168,8 @@ Sélectionnez une entrée à l’état **Désactivée dans Windows** et appuyez 
 
 Une fenêtre compacte affiche la préparation et la progression de l’installation. Vous pouvez ensuite lire ou copier les notes, ouvrir PowerOw ou fermer les notes. PowerOw lit la version dans un fichier de la dernière publication GitHub, même après épuisement du quota de l’API REST. La mise à jour avec l’installateur complet conserve les réglages actuels de lancement à l’ouverture de session et de protection.
 
+La mise à jour intégrée requiert le mode d’approbation administrateur de l’UAC. Si ce mode est entièrement désactivé, utilisez le programme d’installation complet ou rétablissez les réglages UAC par défaut et redémarrez Windows.
+
 ## Español
 
 PowerOw gestiona las entradas de inicio de Windows. Permite desactivarlas, eliminarlas, restaurarlas y protegerlas para que no vuelvan a aparecer. Descarga `PowerOw-Setup.exe`, comprueba el SHA-256 y acepta el aviso de administrador. Elige el idioma y la carpeta, acepta las condiciones de los componentes del SDK de Windows y selecciona el acceso directo, el inicio de sesión y la protección. [Última versión](https://github.com/proszczok2002/PowerOw/releases/latest)
@@ -172,6 +184,8 @@ Selecciona una entrada con estado **Desactivada en Windows** y pulsa **Ctrl+E** 
 
 Una ventana compacta muestra la preparación y el avance de la instalación. Después, puedes leer o copiar las notas, abrir PowerOw o cerrar las notas. PowerOw lee la versión de un archivo de la última publicación de GitHub incluso con la cuota de la API REST agotada. La actualización con el instalador completo conserva los ajustes de inicio de sesión y de protección.
 
+El actualizador integrado requiere el modo de aprobación de administrador de UAC. Si está completamente desactivado, ejecuta el instalador completo o restablece la configuración predeterminada de UAC y reinicia Windows.
+
 ## 简体中文
 
 同一个简洁窗口会显示准备和安装进度。安装结束后，你可以阅读或复制版本说明、打开 PowerOw，或关闭说明。即使 GitHub REST API 的请求额度用尽，PowerOw 仍可从最新版本附带的文件中读取版本信息。使用完整安装程序更新时，会保留当前的登录启动和保护设置。
@@ -183,5 +197,7 @@ Una ventana compacta muestra la preparación y el avance de la instalación. Des
 PowerOw 用于管理 Windows 启动项。您可以禁用、删除和恢复启动项，也可以启用保护以阻止它们重新出现。下载 `PowerOw-Setup.exe` 后，请核对 SHA-256 校验值并确认管理员权限。选择语言和安装目录，接受 Windows SDK 组件条款，然后选择桌面快捷方式、登录时启动和启动项保护。 [最新版本](https://github.com/proszczok2002/PowerOw/releases/latest)
 
 保护已启用时，PowerOw 默认每隔 15 分钟在后台检查更新。暂停保护后，打开主窗口时才会检查。您可以在设置中更改间隔、关闭自动检查或立即手动检查。选择**是**后，您可以查看下载进度。下载验证成功后，请在 Windows 对话框中确认管理员权限以开始安装。
+
+内置更新程序需要启用 UAC 的管理员批准模式。如果该模式已完全关闭，请手动运行完整安装程序，或恢复默认的 UAC 设置并重启 Windows。
 
 按 **Ctrl+F** 搜索，按 **F6** 查看详细信息，按 **Windows+B** 前往通知区域。选中 PowerOw 图标后按 **Shift+F10**，即可打开包含**设置…**和**检查更新**的菜单。**支持与联系**提供项目、问题反馈及自愿捐助的链接。可从 Windows 设置卸载程序。 [报告问题](https://github.com/proszczok2002/PowerOw/issues) [MIT 许可证](LICENSE)
