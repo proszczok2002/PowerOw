@@ -35,6 +35,7 @@ internal static partial class Checks
         Reject(() => Updates.ParseRelease(Json(urlOverride: url.Replace("github.com/", "example.org/")), installed));
         Reject(() => Updates.ParseRelease(Json(digestOverride: "sha256:" + new string('x', 64)), installed));
         Reject(() => Updates.ParseRelease(Json(size: 0), installed));
+        Reject(() => Updates.ParseRelease("""{"tag_name":"v1.0.1","assets":[null]}"""u8, installed));
         Require(!Updates.AllowedRedirect(new Uri("http://release-assets.githubusercontent.com/path")) &&
             !Updates.AllowedRedirect(new Uri("https://release-assets.githubusercontent.com.example.org/path")) &&
             !Updates.AllowedRedirect(new Uri("https://name@release-assets.githubusercontent.com/path")), "Strict HTTPS redirect host");
@@ -52,6 +53,7 @@ internal static partial class Checks
         byte[] nextRelease = Json("v9.0.0", url.Replace("v1.0.1", "v9.0.0", StringComparison.Ordinal));
         CheckManifestRequests(nextRelease);
         CheckGitHubRequests(nextRelease);
+        CheckInvalidManifestAfterClosingWindow();
 
         string firstFile = Path.Combine(Path.GetTempPath(), "PowerOw-Audit-" + Guid.NewGuid().ToString("N"));
         string wrongFile = firstFile + ".wrong";
@@ -88,6 +90,21 @@ internal static partial class Checks
             }
             Require(false, "Invalid update was accepted");
         }
+    }
+
+    private static void CheckInvalidManifestAfterClosingWindow()
+    {
+        using var client = new HttpClient(new ReleaseResponse(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"tag_name":"v9.0.0","assets":[null]}""")
+        }));
+        var preferences = new Preferences();
+        using var window = new MainForm(new StartupEngine(StartupScope.User, new StateStore(Path.GetTempPath())), preferences);
+        using var session = new UpdateSession(window, preferences, new Updates(client), (_, _) => { });
+        // A closed owner suppresses the warning dialog so the real update check can run unattended.
+        window.Dispose();
+        session.CheckNow(window).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+        Require(true, "The manual update check handles invalid release metadata after its owner closes");
     }
 
     private static void CheckManifestRequests(byte[] release)

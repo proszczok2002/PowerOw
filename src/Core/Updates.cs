@@ -145,7 +145,7 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
         var normalized = new Version(version.Major, version.Minor, Math.Max(0, version.Build), 0);
         if (normalized <= new Version(installed.Major, installed.Minor, Math.Max(0, installed.Build), 0))
             return null;
-        var matches = release.Assets?.Where(asset => asset.Name == InstallerName).ToArray();
+        var matches = release.Assets?.Where(asset => asset?.Name == InstallerName).ToArray();
         if (matches is not { Length: 1 } || matches[0] is not { Address: not null, Digest: not null } asset ||
             asset.Address != $"{Repository}/releases/download/{tag}/{InstallerName}" ||
             asset.Size is <= 0 or > MaxInstaller || !asset.Digest.StartsWith("sha256:", StringComparison.Ordinal) ||
@@ -259,7 +259,7 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
         [property: JsonPropertyName("draft")] bool Draft,
         [property: JsonPropertyName("prerelease")] bool Prerelease,
         [property: JsonPropertyName("body")] string? Body,
-        [property: JsonPropertyName("assets")] Asset[]? Assets);
+        [property: JsonPropertyName("assets")] Asset?[]? Assets);
 
     private sealed record Asset(
         [property: JsonPropertyName("name")] string? Name,

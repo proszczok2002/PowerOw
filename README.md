@@ -18,13 +18,13 @@ W **Ustawieniach PowerOw** wybierz **Uruchamiaj PowerOw przy logowaniu do Window
 
 ### Aktualizacje
 
-Wydanie **1.07** poprawia przekazanie instalatora do Windows i pokazuje kod przy nieudanej aktualizacji. Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Wydanie 1.07](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.7)
+Wydanie **1.08** obsługuje aktualizowanie na pulpicie administratora, gdy w Windows całkowicie wyłączono tryb zatwierdzania przez administratora. Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Wydanie 1.08](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.8)
 
 Przy włączonej ochronie PowerOw sprawdza najnowsze stabilne wydanie z GitHuba także w zasobniku i pokazuje okno **Tak / Nie**. Jeśli Windows pozostawi fokus w bieżącej aplikacji, do pytania o aktualizację przejdziesz przez **Alt+Tab**. Przy wstrzymanej ochronie sprawdzenie następuje po otwarciu głównego okna. W ustawieniach możesz wyłączyć automatyczne sprawdzanie, zmienić częstotliwość sprawdzania w tle (domyślnie 15 minut) lub wybrać **Sprawdź aktualizacje teraz**.
 
 Po wybraniu **Tak** otworzy się okno postępu. Tab prowadzi przez stan pobierania, pasek postępu i przycisk **Anuluj**. PowerOw weryfikuje rozmiar i SHA-256 instalatora przed monitem UAC. Po zaakceptowaniu UAC zobaczysz kompaktowy pasek i procent instalacji. Po zakończeniu fokus trafia do pola **Opis zmian** tylko do odczytu. Naciśnij Tab, aby przejść do **Zamknij**, **Skopiuj do schowka** lub **Otwórz PowerOw**. **Zamknij** pozostawia program w zasobniku. Jeśli potrzebna jest akceptacja nowych warunków składników SDK, uruchom pełny kreator z najnowszego wydania.
 
-O tym, czy po wybraniu **Tak** pojawi się systemowy monit, decyduje ustawienie UAC w Windows. Przy **Nigdy nie powiadamiaj** Windows może podnieść uprawnienia instalatora bez dodatkowego monitu. Wbudowana aktualizacja wymaga pulpitu z działającym trybem zatwierdzania przez administratora. Jeżeli ten tryb jest całkowicie wyłączony, użyj pełnego instalatora. [Jak działa UAC](https://learn.microsoft.com/en-us/windows/win32/secauthz/user-account-control)
+O tym, czy po wybraniu **Tak** pojawi się systemowy monit, decyduje ustawienie UAC w Windows. Przy **Nigdy nie powiadamiaj** Windows może podnieść uprawnienia instalatora bez dodatkowego monitu. Gdy tryb zatwierdzania przez administratora jest całkowicie wyłączony (`EnableLUA=0`), PowerOw 1.08 i nowsze mogą uruchomić instalator z uprawnieniami posiadanymi przez to samo konto w bieżącej sesji pulpitu. Jeśli starszy PowerOw nie może uruchomić aktualizacji, uruchom pełny instalator 1.08 ręcznie. [Ustawienia UAC w Windows](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration?tabs=reg)
 
 PowerOw odczytuje wersję, opis i sumę instalatora z publicznego pliku dołączonego do najnowszego wydania. Sprawdza go według ustawionego harmonogramu także podczas limitu zapasowego API GitHuba. Jeśli starszy PowerOw zgłasza błąd sprawdzania, pobierz aktualny instalator bezpośrednio z Releases. Ręczna aktualizacja zachowuje bieżące ustawienia autostartu i ochrony. Zmienisz je w **Ustawieniach PowerOw**. [Pobierz instalator](https://github.com/proszczok2002/PowerOw/releases/latest/download/PowerOw-Setup.exe)
 
@@ -104,7 +104,7 @@ While protection is on, PowerOw notifies you of new Registry and Startup folder 
 
 Use **Support and contact** for the issue tracker, the author’s site and optional donations. Build on Windows using .NET SDK 10 and Inno Setup 6.7.2. [Report a problem](https://github.com/proszczok2002/PowerOw/issues) [Author’s site](https://proszczok.pl/) [MIT license](LICENSE) [Third-party notices](THIRD-PARTY-NOTICES.md)
 
-The built-in updater requires Windows UAC Admin Approval Mode. If that mode is fully disabled, open the full installer manually or restore the default UAC settings and restart Windows.
+Windows UAC settings determine whether an additional prompt appears. When Admin Approval Mode is fully disabled (`EnableLUA=0`), PowerOw 1.08 or later can update from the desktop session of the same administrator account. If an earlier version cannot start the update, run the full 1.08 installer manually.
 
 ## Deutsch
 
@@ -120,7 +120,7 @@ Wählen Sie einen Eintrag mit dem Status **In Windows deaktiviert** und drücken
 
 Ein kompaktes Fenster zeigt die Vorbereitung und den Installationsfortschritt. Danach können Sie die Änderungen lesen oder kopieren, PowerOw öffnen oder den Hinweis schließen. PowerOw liest die Version auch bei ausgeschöpftem REST-API-Kontingent aus einer Datei der neuesten GitHub-Veröffentlichung. Bei einem manuellen Update bleiben die aktuellen Einstellungen für den Start bei der Anmeldung und den Schutz erhalten.
 
-Der integrierte Updater benötigt den Administratorbestätigungsmodus der Windows-Benutzerkontensteuerung. Ist er vollständig deaktiviert, verwenden Sie das vollständige Setup oder stellen Sie die UAC-Standardeinstellungen wieder her und starten Sie Windows neu.
+Die UAC-Einstellungen von Windows bestimmen, ob eine zusätzliche Abfrage erscheint. Ist der Administratorbestätigungsmodus vollständig deaktiviert (`EnableLUA=0`), kann PowerOw ab 1.08 das Update in der Desktopsitzung desselben Administratorkontos starten. Falls eine ältere Version das Update nicht starten kann, führen Sie das vollständige Setup für 1.08 manuell aus.
 
 ## Русский
 
@@ -136,7 +136,7 @@ PowerOw управляет автозагрузкой Windows. Записи мо
 
 Одно компактное окно показывает подготовку и ход установки. Затем можно прочитать или скопировать список изменений, открыть PowerOw или закрыть список. PowerOw получает версию из файла последнего выпуска GitHub даже при исчерпании лимита REST API. При обновлении через полный установщик сохраняются текущие параметры запуска при входе и защиты.
 
-Для встроенного обновления требуется режим одобрения администратором UAC. Если он полностью отключён, запустите полный установщик вручную либо восстановите стандартные настройки UAC и перезапустите Windows.
+Дополнительный запрос зависит от настроек UAC в Windows. Если режим одобрения администратором полностью отключён (`EnableLUA=0`), PowerOw версии 1.08 и новее может запустить обновление в сеансе рабочего стола той же учётной записи администратора. Если предыдущая версия не запускает обновление, запустите полный установщик 1.08 вручную.
 
 ## Hrvatski
 
@@ -152,7 +152,7 @@ Odaberite unos sa stanjem **Onemogućeno u Windowsu** i pritisnite **Ctrl+E** il
 
 Isti sažeti prozor prikazuje pripremu i napredak instalacije. Zatim možete pročitati ili kopirati opis promjena, otvoriti PowerOw ili zatvoriti opis. PowerOw čita verziju iz datoteke najnovijeg izdanja na GitHubu i kad je kvota REST API-ja iscrpljena. Ručno ažuriranje zadržava trenutačne postavke pokretanja pri prijavi i zaštite.
 
-Ugrađeno ažuriranje zahtijeva način administratorskog odobrenja u postavkama UAC-a. Ako je taj način u potpunosti isključen, pokrenite puni instalacijski program ili vratite zadane postavke UAC-a i ponovno pokrenite Windows.
+Postavke UAC-a u sustavu Windows određuju prikazuje li se dodatni upit. Ako je način administratorskog odobrenja potpuno isključen (`EnableLUA=0`), PowerOw 1.08 i novije verzije mogu pokrenuti ažuriranje u sesiji radne površine istog administratorskog računa. Ako starija verzija ne može pokrenuti ažuriranje, ručno pokrenite puni instalacijski program za 1.08.
 
 ## Français
 
@@ -168,7 +168,7 @@ Sélectionnez une entrée à l’état **Désactivée dans Windows** et appuyez 
 
 Une fenêtre compacte affiche la préparation et la progression de l’installation. Vous pouvez ensuite lire ou copier les notes, ouvrir PowerOw ou fermer les notes. PowerOw lit la version dans un fichier de la dernière publication GitHub, même après épuisement du quota de l’API REST. La mise à jour avec l’installateur complet conserve les réglages actuels de lancement à l’ouverture de session et de protection.
 
-La mise à jour intégrée requiert le mode d’approbation administrateur de l’UAC. Si ce mode est entièrement désactivé, utilisez le programme d’installation complet ou rétablissez les réglages UAC par défaut et redémarrez Windows.
+Les paramètres UAC de Windows déterminent si une invite supplémentaire s’affiche. Lorsque le mode d’approbation administrateur est entièrement désactivé (`EnableLUA=0`), PowerOw 1.08 ou ultérieur peut lancer la mise à jour dans la session de bureau du même compte administrateur. Si une version antérieure ne peut pas lancer la mise à jour, exécutez manuellement le programme d’installation complet de la version 1.08.
 
 ## Español
 
@@ -184,7 +184,7 @@ Selecciona una entrada con estado **Desactivada en Windows** y pulsa **Ctrl+E** 
 
 Una ventana compacta muestra la preparación y el avance de la instalación. Después, puedes leer o copiar las notas, abrir PowerOw o cerrar las notas. PowerOw lee la versión de un archivo de la última publicación de GitHub incluso con la cuota de la API REST agotada. La actualización con el instalador completo conserva los ajustes de inicio de sesión y de protección.
 
-El actualizador integrado requiere el modo de aprobación de administrador de UAC. Si está completamente desactivado, ejecuta el instalador completo o restablece la configuración predeterminada de UAC y reinicia Windows.
+La configuración de UAC de Windows determina si aparece una confirmación adicional. Cuando el modo de aprobación de administrador está totalmente desactivado (`EnableLUA=0`), PowerOw 1.08 o posterior puede iniciar la actualización en la sesión de escritorio de la misma cuenta de administrador. Si una versión anterior no puede iniciar la actualización, ejecuta manualmente el instalador completo de la versión 1.08.
 
 ## 简体中文
 
@@ -198,6 +198,6 @@ PowerOw 用于管理 Windows 启动项。您可以禁用、删除和恢复启动
 
 保护已启用时，PowerOw 默认每隔 15 分钟在后台检查更新。暂停保护后，打开主窗口时才会检查。您可以在设置中更改间隔、关闭自动检查或立即手动检查。选择**是**后，您可以查看下载进度。下载验证成功后，请在 Windows 对话框中确认管理员权限以开始安装。
 
-内置更新程序需要启用 UAC 的管理员批准模式。如果该模式已完全关闭，请手动运行完整安装程序，或恢复默认的 UAC 设置并重启 Windows。
+Windows 的 UAC 设置决定是否显示额外的确认提示。当管理员批准模式完全关闭时（`EnableLUA=0`），PowerOw 1.08 及更高版本可在同一管理员账户的桌面会话中启动更新。如果旧版本无法启动更新，请手动运行 1.08 的完整安装程序。
 
 按 **Ctrl+F** 搜索，按 **F6** 查看详细信息，按 **Windows+B** 前往通知区域。选中 PowerOw 图标后按 **Shift+F10**，即可打开包含**设置…**和**检查更新**的菜单。**支持与联系**提供项目、问题反馈及自愿捐助的链接。可从 Windows 设置卸载程序。 [报告问题](https://github.com/proszczok2002/PowerOw/issues) [MIT 许可证](LICENSE)

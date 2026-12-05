@@ -33,7 +33,7 @@ internal sealed class UpdateInstall : IDisposable
         return AccountAccess.StartUpdateConsent(PrepareLauncher, language == "zh-CN" ? "zh" : language, tray);
     }
 
-    private string PrepareLauncher(SecurityIdentifier desktop)
+    private string PrepareLauncher(SecurityIdentifier? desktop)
     {
         string source = Path.Combine(InstallPaths.Root, ConsentName);
         SafePaths.RequirePlain(source);

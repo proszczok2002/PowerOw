@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
@@ -13,8 +14,10 @@ internal sealed class UpdateConsentUnavailableException()
 internal static class AccountAccess
 {
     private const int TokenSessionId = 12;
+    private const int TokenElevationType = 18;
     private const int TokenLinkedToken = 19;
     private const int TokenElevation = 20;
+    private const int TokenElevationTypeDefault = 1;
     private static readonly Guid LocalData = new("F1B32785-6FBA-4FCF-9D55-7B8E7F157091");
     private static readonly Guid Startup = new("B97D20BB-F46A-4C97-BA10-5E3608430854");
     private static SafeAccessTokenHandle? shellToken;
@@ -86,7 +89,7 @@ internal static class AccountAccess
         return RegistryKey.FromHandle(handle, view);
     }
 
-    internal static Task<int> StartUpdateConsent(Func<SecurityIdentifier, string> prepareLauncher, string language, bool tray)
+    internal static Task<int> StartUpdateConsent(Func<SecurityIdentifier?, string> prepareLauncher, string language, bool tray)
     {
         var desktop = shellToken;
         using var current = OpenDesktopToken();
@@ -98,7 +101,11 @@ internal static class AccountAccess
                 desktop = current;
         }
         if (desktop is null || !IsUnelevated(desktop))
-            throw new UpdateConsentUnavailableException();
+        {
+            if (current is null || !IsDesktopAlreadyAdministrator(current))
+                throw new UpdateConsentUnavailableException();
+            return StartConsentAsCurrentAdministrator(prepareLauncher(null), language, tray);
+        }
         if (!DuplicateTokenEx(desktop, 0x02000000, IntPtr.Zero, 2, 1, out var primary))
             throw new Win32Exception(Marshal.GetLastWin32Error(), "DuplicateTokenEx");
         using (primary)
@@ -119,6 +126,45 @@ internal static class AccountAccess
                 return status;
             });
         }
+    }
+
+    private static bool IsDesktopAlreadyAdministrator(SafeAccessTokenHandle desktop)
+    {
+        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var policy = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System");
+        if (policy?.GetValue("EnableLUA") is not 0)
+            return false;
+
+        // A changed policy may still require a reboot. Require actual non-split administrator tokens.
+        using var process = Process.GetCurrentProcess();
+        if (!OpenProcessToken(process.SafeHandle, 0x8, out var token))
+            return false;
+        using (token)
+            return SameDesktopAccount(desktop, token) &&
+                IsUnsplitAdministrator(desktop) && IsUnsplitAdministrator(token);
+    }
+
+    private static bool IsUnsplitAdministrator(SafeAccessTokenHandle token)
+    {
+        if (!ReadTokenInt(token, TokenElevationType, out int type) || type != TokenElevationTypeDefault ||
+            !ReadTokenInt(token, TokenElevation, out int elevated) || elevated == 0)
+            return false;
+        using var identity = new WindowsIdentity(token.DangerousGetHandle());
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    private static async Task<int> StartConsentAsCurrentAdministrator(string launcher, string language, bool tray)
+    {
+        var start = new ProcessStartInfo(launcher)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(launcher)!
+        };
+        start.ArgumentList.Add(language);
+        start.ArgumentList.Add(tray ? "1" : "0");
+        using var process = Process.Start(start) ?? throw new UpdateConsentUnavailableException();
+        await process.WaitForExitAsync().ConfigureAwait(false);
+        return process.ExitCode;
     }
 
     private static SafeAccessTokenHandle? OpenDesktopToken()
