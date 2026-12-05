@@ -137,7 +137,7 @@ internal static class AccountAccess
 
         // A changed policy may still require a reboot. Require actual non-split administrator tokens.
         using var process = Process.GetCurrentProcess();
-        if (!OpenProcessToken(process.SafeHandle, 0x8, out var token))
+        if (!OpenProcessToken(process.SafeHandle, (uint)(TokenAccessLevels.Query | TokenAccessLevels.Duplicate), out var token))
             return false;
         using (token)
             return SameDesktopAccount(desktop, token) &&

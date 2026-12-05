@@ -278,7 +278,8 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
     }
 
     private static bool Expected(Exception error) => Faults.Expected(error) ||
-        error is HttpRequestException or OperationCanceledException or JsonException or InvalidDataException or InvalidOperationException;
+        error is HttpRequestException or OperationCanceledException or JsonException or InvalidDataException
+            or InvalidOperationException or System.Security.SecurityException;
 
     public void Dispose()
     {
