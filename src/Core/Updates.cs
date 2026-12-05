@@ -187,6 +187,11 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
         for (int redirects = 0; redirects < 5; redirects++)
         {
             using var request = Request(address);
+            if (latestManifest && redirects == 0)
+            {
+                request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
+                request.Headers.Pragma.Add(new NameValueHeaderValue("no-cache"));
+            }
             var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
             if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308))
                 return response;

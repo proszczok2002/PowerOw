@@ -61,6 +61,8 @@ internal static partial class Checks
         {
             using var client = new HttpClient(new ReleaseResponse(request =>
             {
+                Require(request.Headers.CacheControl is null && request.Headers.Pragma.Count == 0,
+                    "Versioned installer downloads retain normal caching");
                 if (request.RequestUri!.Host == "github.com")
                     return new HttpResponseMessage(HttpStatusCode.Redirect)
                         { Headers = { Location = new Uri("https://release-assets.githubusercontent.com/verified") } };
@@ -111,6 +113,7 @@ internal static partial class Checks
     {
         string latest = Updates.Repository + "/releases/latest/download/" + Updates.ManifestName;
         string tagged = Updates.Repository + "/releases/download/v9.0.0/" + Updates.ManifestName;
+        string cached = Updates.Repository + "/releases/download/v1.0.7/" + Updates.ManifestName;
         const string asset = "https://release-assets.githubusercontent.com/verified-manifest";
         var addresses = new List<string>();
         using var client = new HttpClient(new ReleaseResponse(request =>
@@ -118,10 +121,20 @@ internal static partial class Checks
             string address = request.RequestUri!.AbsoluteUri;
             addresses.Add(address);
             Require(request.Headers.Authorization is null, "Release files are fetched without credentials");
+            if (address == latest)
+            {
+                bool revalidate = request.Headers.CacheControl?.NoCache == true &&
+                    request.Headers.Pragma.Any(directive => directive.Name == "no-cache");
+                return new HttpResponseMessage(HttpStatusCode.Redirect)
+                {
+                    Headers = { Location = new Uri(new Uri(revalidate ? tagged : cached).AbsolutePath, UriKind.Relative) }
+                };
+            }
+            Require(request.Headers.CacheControl is null && request.Headers.Pragma.Count == 0,
+                "Only the mutable release alias requests cache revalidation");
             return address switch
             {
-                var value when value == latest => new(HttpStatusCode.Redirect)
-                    { Headers = { Location = new Uri(new Uri(tagged).AbsolutePath, UriKind.Relative) } },
+                var value when value == cached => new(HttpStatusCode.OK) { Content = new StringContent("""{"tag_name":"v1.0.7"}""") },
                 var value when value == tagged => new(HttpStatusCode.Redirect) { Headers = { Location = new Uri(asset) } },
                 asset => new(HttpStatusCode.OK) { Content = new ByteArrayContent(release) },
                 _ => throw new InvalidOperationException("Unexpected update endpoint: " + address)
@@ -129,7 +142,7 @@ internal static partial class Checks
         }));
         var offer = new Updates(client).Check(CancellationToken.None).GetAwaiter().GetResult();
         Require(addresses.SequenceEqual(new[] { latest, tagged, asset }) && offer?.Version == new Version(9, 0, 0, 0),
-            "Fetch the current release through public files with no REST request");
+            "Revalidate a stale release alias and fetch the current public release with no REST request");
 
         using var rejected = new HttpClient(new ReleaseResponse(request =>
         {

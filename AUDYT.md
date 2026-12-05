@@ -1,5 +1,11 @@
 # Audyt PowerOw
 
+## Zmiana przygotowana do kolejnego wydania
+
+Tuż po publikacji 1.08 zwykłe żądanie o manifest najnowszego wydania dostało z pamięci podręcznej przekierowanie do 1.07. Stary aktualizator potraktował ten manifest jako potwierdzenie bieżącej wersji. To samo żądanie po dodaniu `Cache-Control: no-cache` i `Pragma: no-cache` wskazało 1.08. Późniejsze zwykłe żądanie także zwróciło 1.08. [Adres najnowszego pliku w GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) [Rewalidacja cache w HTTP](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.1.4)
+
+Kod na `main` żąda rewalidacji pierwszego, zmiennego adresu manifestu. Pobieranie plików oznaczonych numerem wydania nadal korzysta ze zwykłego cache, a zapasowe API zachowuje dotychczasowe limity. Test odtwarza stare przekierowanie i potwierdza wykrycie nowej wersji bez wywołania API. Pełny przebieg zaliczył 3903 kontrole. Wydany instalator 1.08 odpowiada kodowi z tagu `v1.0.8`.
+
 ## Wydanie 1.08 (v1.0.8)
 
 Na Windows 11 x64 z aktywnym Defenderem wykonano próbę po restarcie i rzeczywistym wyłączeniu trybu zatwierdzania przez administratora (`EnableLUA=0`). Explorer i proces testowy miały pełne, nierozdzielone tokeny tego samego konta i sesji. Zainstalowana 1.07 odmówiła uruchomienia instalatora 1.08. Ten sam instalator przeszedł przez kod aktualizatora 1.08 i zakończył się kodem 0 bez dodatkowego monitu Windows. [Ustawienia UAC w Windows](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration?tabs=reg)
