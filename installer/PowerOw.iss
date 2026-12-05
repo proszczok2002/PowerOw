@@ -107,6 +107,8 @@ var
   QueuedRemoval: Boolean;
   Updating: Boolean;
   FreshInstall: Boolean;
+  InstalledDirectory: String;
+  DesktopTaskInitialized: Boolean;
   PayloadReady: Boolean;
   ProgressText: TNewEdit;
   DisplayedPercent: Integer;
@@ -125,12 +127,11 @@ procedure NotifyWinEvent(Event: Cardinal; Window: HWND; ObjectId, ChildId: Integ
 function InitializeSetup: Boolean;
 var
   Terms: Cardinal;
-  Installed: String;
 begin
   Updating := ExpandConstant('{param:POWEROWUPDATE|0}') = '1';
   FreshInstall := True;
-  if RegQueryStringValue(HKLM64, InstallKey, 'Directory', Installed) then
-    FreshInstall := not FileExists(AddBackslash(Installed) + 'installed.marker');
+  if RegQueryStringValue(HKLM64, InstallKey, 'Directory', InstalledDirectory) then
+    FreshInstall := not FileExists(AddBackslash(InstalledDirectory) + 'installed.marker');
   if FreshInstall then
     Log('No registered installation with an installation marker was found.')
   else if Updating then
@@ -303,11 +304,36 @@ begin
   Result := False;
 end;
 
+function IsPowerOwDesktopLink(LinkPath, TargetPath: String): Boolean;
+var
+  Shell, Shortcut: Variant;
+begin
+  Result := False;
+  if not FileExists(LinkPath) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Shortcut := Shell.CreateShortcut(LinkPath);
+    Result := CompareText(Shortcut.TargetPath, TargetPath) = 0;
+  except
+    Log('The existing desktop shortcut could not be inspected.');
+  end;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+  if (PageID <> wpSelectTasks) or FreshInstall or WizardSilent or DesktopTaskInitialized then Exit;
+  DesktopTaskInitialized := True;
+  if IsPowerOwDesktopLink(ExpandConstant('{commondesktop}\PowerOw.lnk'), AddBackslash(InstalledDirectory) + 'PowerOw.exe') then
+    WizardSelectTasks('desktopicon')
+  else
+    WizardSelectTasks('!desktopicon');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ExitCode: Integer;
   DesktopLink, Options: String;
-  Shell, Shortcut: Variant;
 begin
   if CurStep = ssPostInstall then
   begin
@@ -339,15 +365,8 @@ begin
     if (not Updating) and (not WizardIsTaskSelected('desktopicon')) then
     begin
       DesktopLink := ExpandConstant('{commondesktop}\PowerOw.lnk');
-      if FileExists(DesktopLink) then
-      try
-        Shell := CreateOleObject('WScript.Shell');
-        Shortcut := Shell.CreateShortcut(DesktopLink);
-        if CompareText(Shortcut.TargetPath, ExpandConstant('{app}\PowerOw.exe')) = 0 then
-          DeleteFile(DesktopLink);
-      except
-        Log('The existing desktop shortcut could not be inspected.');
-      end;
+      if IsPowerOwDesktopLink(DesktopLink, ExpandConstant('{app}\PowerOw.exe')) then
+        DeleteFile(DesktopLink);
     end;
   end;
 end;

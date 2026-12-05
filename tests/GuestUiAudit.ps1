@@ -466,6 +466,7 @@ try {
                 $previousTask = (Get-ScheduledTask -TaskName PowerOw).Settings.Enabled
                 $previousPaused = (Get-Content -LiteralPath (Join-Path $program 'Data\startup.json') -Raw | ConvertFrom-Json).Paused
                 $previousAppearance = [IO.File]::ReadAllText((Join-Path $program 'Appearance.ini'))
+                $previousDesktop = Test-Path -LiteralPath "$env:PUBLIC\Desktop\PowerOw.lnk"
                 if ($previousTask -or !$previousPaused) { throw 'Disable logon and protection from Settings before the repair.' }
             }
             if (-not $program -and (Test-Path -LiteralPath $custom) -and -not (Get-ChildItem -LiteralPath $custom -Force)) {
@@ -540,7 +541,8 @@ try {
             $program = (Get-ItemProperty -LiteralPath $installKey).Directory
             if ($program -ne $custom -or -not (Test-Path -LiteralPath (Join-Path $custom 'PowerOw.exe'))) { throw 'The actual installation path differs.' }
             if ((Get-Service -Name PowerOwGuard).Status -ne 'Running') { throw 'The protection service is not running.' }
-            if ((Test-Path -LiteralPath "$env:PUBLIC\Desktop\PowerOw.lnk") -ne $expectedIconsAndLogon) {
+            $expectedDesktop = if ($PreserveInstalledSettings) { $previousDesktop } else { $expectedIconsAndLogon }
+            if ((Test-Path -LiteralPath "$env:PUBLIC\Desktop\PowerOw.lnk") -ne $expectedDesktop) {
                 throw 'Desktop shortcut does not match the selected option.'
             }
             if (-not (Test-Path -LiteralPath "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\PowerOw.lnk")) { throw 'The Start shortcut is missing.' }
@@ -557,7 +559,7 @@ try {
             }
             if ((Get-ItemProperty -LiteralPath $installKey).UpdateTerms -ne 1 -or
                 !(Test-Path -LiteralPath (Join-Path $program 'Licenses\Windows-SDK.txt'))) { throw 'SDK terms or license files are missing.' }
-            Write-Result "Installed to $program. Start shortcut present. Desktop=$expectedIconsAndLogon. Logon=$expectedLogon. Protection paused=$($state.Paused)."
+            Write-Result "Installed to $program. Start shortcut present. Desktop=$expectedDesktop. Logon=$expectedLogon. Protection paused=$($state.Paused)."
             if ($SkipLaunch) {
                 $null = Wait-For { Current-Speech 'Uruchom aplikację PowerOw' } 'initial focus on launch checkbox'
                 Press ' '
