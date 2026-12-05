@@ -42,11 +42,13 @@ internal static partial class Checks
         var defaults = JsonSerializer.Deserialize<Preferences>("""{"Language":"pl","Theme":0}""")!;
         Require(defaults.AutomaticUpdates && defaults.UpdateIntervalMinutes == 15, "Old preferences retain auto-check defaults");
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        Require(UpdateSession.ShouldCheck(true, true, false, now, now), "Protection permits a scheduled check in the tray");
-        Require(!UpdateSession.ShouldCheck(true, true, false, now, now.AddMinutes(15)), "Wait for configured interval");
-        Require(!UpdateSession.ShouldCheck(true, false, false, now, now), "No tray check while protection is paused");
-        Require(UpdateSession.ShouldCheck(true, false, true, now, now.AddMinutes(15)), "Check when opened with protection paused");
-        Require(!UpdateSession.ShouldCheck(false, true, true, now, now), "Automatic checking can be turned off");
+        Require(UpdateSession.ShouldCheck(true, true, false, false, now, now), "Protection permits a scheduled check in the tray");
+        Require(!UpdateSession.ShouldCheck(true, true, false, false, now, now.AddMinutes(15)), "Wait for configured interval");
+        Require(!UpdateSession.ShouldCheck(true, false, false, false, now, now), "No tray check while protection is paused");
+        Require(UpdateSession.ShouldCheck(true, false, true, false, now, now.AddMinutes(15)), "Check when opened with protection paused");
+        Require(!UpdateSession.ShouldCheck(true, false, false, true, now, now.AddMinutes(15)) &&
+            UpdateSession.ShouldCheck(true, false, false, true, now, now), "An open window retries at the configured interval after an API limit");
+        Require(!UpdateSession.ShouldCheck(false, true, true, true, now, now), "Automatic checking can be turned off");
         byte[] nextRelease = Json("v9.0.0", url.Replace("v1.0.1", "v9.0.0", StringComparison.Ordinal));
         CheckManifestRequests(nextRelease);
         CheckGitHubRequests(nextRelease);
@@ -134,8 +136,11 @@ internal static partial class Checks
         var clock = new AuditClock(new DateTimeOffset(2026, 11, 30, 11, 0, 0, TimeSpan.Zero));
         DateTimeOffset deadline = clock.GetUtcNow().AddMinutes(30);
         int requests = 0;
-        using var client = new HttpClient(WithoutManifest(request =>
+        bool manifestAvailable = false;
+        using var client = new HttpClient(new ReleaseResponse(request =>
         {
+            if (request.RequestUri?.Host == "github.com")
+                return manifestAvailable ? new(HttpStatusCode.OK) { Content = new ByteArrayContent(release) } : new(HttpStatusCode.NotFound);
             Require(request.RequestUri?.AbsoluteUri == "https://api.github.com/repos/proszczok2002/PowerOw/releases/latest",
                 "Use the latest public release endpoint");
             Require(request.Headers.Accept.Single().MediaType == "application/vnd.github+json" &&
@@ -160,6 +165,11 @@ internal static partial class Checks
         Require(Deadline(updater) == deadline, "Honor reset time from the primary limit");
         clock.Advance(TimeSpan.FromMinutes(15));
         Require(Deadline(updater) == deadline && requests == 1, "Repeated checks send no request while limited");
+        manifestAvailable = true;
+        var restored = updater.Check(CancellationToken.None).GetAwaiter().GetResult();
+        Require(restored?.Version == new Version(9, 0, 0, 0) && requests == 1, "Use the restored public manifest before the REST limit resets");
+        manifestAvailable = false;
+        Require(Deadline(updater) == deadline && requests == 1, "A successful manifest check preserves the REST deadline");
         clock.Advance(TimeSpan.FromMinutes(15));
         var available = updater.Check(CancellationToken.None).GetAwaiter().GetResult();
         Require(available?.Version == new Version(9, 0, 0, 0), "Checking resumes after the GitHub reset");

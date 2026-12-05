@@ -69,8 +69,10 @@ foreach ($catalog in 'Setup.tsv','Interface.tsv','Updates.tsv') {
 $content = [Collections.Generic.List[string]]::new()
 $content.Add('[CustomMessages]')
 for ($i = 0; $i -lt $languageNames.Length; $i++) {
-    foreach ($key in 'SetupUnsafePath','SetupProtectionError','SetupOccupiedPath','SetupExistingInstall','SetupOptions','StartWithWindows',
-        'EnableProtection','SetupAcceptTerms','SetupPreparingUpdate','SetupInstallProgress','UpdateProgressTitle') {
+    foreach ($key in 'SetupUnsafePath','SetupUnsupportedPath','SetupOccupiedPath','SetupPathCheckExtractError',
+        'SetupPathCheckLaunchError','SetupPathCheckPermissionError','SetupPathCheckInspectionError','SetupPathCheckExitError',
+        'SetupProtectionError','SetupExistingInstall','SetupOptions','StartWithWindows',
+        'EnableProtection','SetupAcceptTerms','SetupPreparingUpdate','SetupInstallProgress','SetupUpdateRestartRequired','UpdateProgressTitle') {
         $content.Add("$($languageNames[$i]).$key=$($messages[$key][$i + 1])")
     }
 }

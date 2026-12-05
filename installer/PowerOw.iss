@@ -66,8 +66,8 @@ Name: zh; MessagesFile: "Languages\ChineseSimplified.isl"; LicenseFile: "{#Licen
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
-Name: logon; Description: "{cm:StartWithWindows}"; GroupDescription: "{cm:SetupOptions}"; Flags: checkedonce
-Name: protection; Description: "{cm:EnableProtection}"; GroupDescription: "{cm:SetupOptions}"; Flags: checkedonce
+Name: logon; Description: "{cm:StartWithWindows}"; GroupDescription: "{cm:SetupOptions}"; Flags: checkedonce; Check: FreshSetup
+Name: protection; Description: "{cm:EnableProtection}"; GroupDescription: "{cm:SetupOptions}"; Flags: checkedonce; Check: FreshSetup
 
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs restartreplace uninsrestartdelete
@@ -82,12 +82,12 @@ Name: "{commondesktop}\PowerOw"; Filename: "{app}\PowerOw.exe"; WorkingDir: "{ap
 Root: HKLM64; Subkey: "Software\Proszczok\PowerOw"; ValueType: string; ValueName: "Directory"; ValueData: "{app}"; Flags: uninsdeletekey
 
 [INI]
-Filename: "{app}\Appearance.ini"; Section: "Interface"; Key: "Language"; String: "{code:PreferenceLanguage}"; Check: RegularInstall
-Filename: "{app}\Appearance.ini"; Section: "Interface"; Key: "Theme"; String: "system"; Check: RegularInstall
+Filename: "{app}\Appearance.ini"; Section: "Interface"; Key: "Language"; String: "{code:PreferenceLanguage}"; Check: FreshSetup
+Filename: "{app}\Appearance.ini"; Section: "Interface"; Key: "Theme"; String: "system"; Check: FreshSetup
 
 [Run]
 Filename: "{app}\PowerOw.exe"; Description: "{cm:LaunchProgram,PowerOw}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runascurrentuser; Check: GuardInstalled
-Filename: "{app}\PowerOw.exe"; Parameters: "--updated"; WorkingDir: "{app}"; Flags: nowait runascurrentuser; Check: RestartAfterUpdate
+Filename: "{app}\PowerOw.exe"; Parameters: "--updated"; WorkingDir: "{app}"; Flags: nowait postinstall runascurrentuser skipifnotsilent; Check: RestartAfterUpdate
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -99,12 +99,15 @@ const
   IsReparsePoint = $400;
   InstallKey = 'Software\Proszczok\PowerOw';
   TermsVersion = 1;
+  RestartRequiredExit = 3010;
 
 var
   GuardExit: Integer;
   VerifiedRemovalPath: String;
   QueuedRemoval: Boolean;
   Updating: Boolean;
+  FreshInstall: Boolean;
+  PayloadReady: Boolean;
   ProgressText: TNewEdit;
   DisplayedPercent: Integer;
 
@@ -125,13 +128,25 @@ var
   Installed: String;
 begin
   Updating := ExpandConstant('{param:POWEROWUPDATE|0}') = '1';
+  FreshInstall := True;
+  if RegQueryStringValue(HKLM64, InstallKey, 'Directory', Installed) then
+    FreshInstall := not FileExists(AddBackslash(Installed) + 'installed.marker');
+  if FreshInstall then
+    Log('No registered installation with an installation marker was found.')
+  else if Updating then
+    Log('Updating an existing installation. Preserving startup and protection settings.')
+  else
+    Log('Running regular Setup for an existing installation. Preserving startup and protection settings.');
   Result := not WizardSilent;
   if WizardSilent then
-    Result := RegQueryDWordValue(HKLM64, InstallKey, 'UpdateTerms', Terms) and (Terms = TermsVersion) and
-      RegQueryStringValue(HKLM64, InstallKey, 'Directory', Installed) and
-      FileExists(AddBackslash(Installed) + 'installed.marker');
+    Result := not FreshInstall and RegQueryDWordValue(HKLM64, InstallKey, 'UpdateTerms', Terms) and (Terms = TermsVersion);
   if Updating and not WizardSilent then Result := False;
   if not Result then MsgBox(CustomMessage('SetupAcceptTerms'), mbError, MB_OK);
+end;
+
+function FreshSetup: Boolean;
+begin
+  Result := FreshInstall and not Updating;
 end;
 
 function RegularInstall: Boolean;
@@ -223,8 +238,10 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  ExitCode: Integer;
-  Chosen, Registered: String;
+  ExitCode, I: Integer;
+  Chosen, Registered, ReportPath: String;
+  ReadReport: Boolean;
+  ReportLines: TArrayOfString;
 begin
   Result := '';
   Chosen := RemoveBackslashUnlessRoot(ExpandConstant('{app}'));
@@ -233,21 +250,57 @@ begin
     Result := CustomMessage('SetupExistingInstall');
     Exit;
   end;
-  ExtractTemporaryFile('PowerOw.LocationCheck.exe');
+  try
+    ExtractTemporaryFile('PowerOw.LocationCheck.exe');
+  except
+    Log('Could not extract PowerOw.LocationCheck.exe: ' + GetExceptionMessage);
+    Result := CustomMessage('SetupPathCheckExtractError');
+    Exit;
+  end;
+  ReportPath := ExpandConstant('{tmp}\PowerOw.LocationCheck.log');
+  ReadReport := True;
+  if FileExists(ReportPath) then
+    ReadReport := DeleteFile(ReportPath);
   if not Exec(ExpandConstant('{tmp}\PowerOw.LocationCheck.exe'), '"' + Chosen + '"',
-    ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, ExitCode) then ExitCode := 3;
-  if (ExitCode <> 0) or ContainsReparse(Chosen, False) then
+    ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, ExitCode) then
   begin
-    Log(Format('Location check returned %d', [ExitCode]));
-    if ExitCode = 4 then
-      Result := CustomMessage('SetupOccupiedPath')
+    Log(Format('Could not start PowerOw.LocationCheck.exe (Windows error %d): %s', [ExitCode, SysErrorMessage(ExitCode)]));
+    Result := Format(CustomMessage('SetupPathCheckLaunchError'), [ExitCode]);
+    Exit;
+  end;
+  if ExitCode <> 0 then
+  begin
+    Log(Format('PowerOw.LocationCheck.exe returned exit code %d', [ExitCode]));
+    if ReadReport and LoadStringsFromFile(ReportPath, ReportLines) then
+      for I := 0 to GetArrayLength(ReportLines) - 1 do
+        Log('Location check: ' + ReportLines[I]);
+    case ExitCode of
+      2: Result := CustomMessage('SetupUnsupportedPath');
+      3: Result := CustomMessage('SetupUnsafePath');
+      4: Result := CustomMessage('SetupOccupiedPath');
+      5: Result := CustomMessage('SetupPathCheckPermissionError');
+      6: Result := CustomMessage('SetupPathCheckInspectionError');
     else
-      Result := CustomMessage('SetupUnsafePath');
+      Result := Format(CustomMessage('SetupPathCheckExitError'), [ExitCode]);
+    end;
+    Exit;
+  end;
+  if ContainsReparse(Chosen, False) then
+  begin
+    Log('The installation path contains a reparse point.');
+    Result := CustomMessage('SetupUnsafePath');
     Exit;
   end;
   if FileExists(ExpandConstant('{app}\PowerOw.exe')) then
     if not RunMaintenance('--setup-stop', ExitCode) then
       Result := CustomMessage('SetupProtectionError');
+end;
+
+function NeedRestart: Boolean;
+begin
+  { Inno 6.7.2 calls this after copying files only when no native restart is pending. }
+  PayloadReady := True;
+  Result := False;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -258,21 +311,31 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    Options := '--setup-install';
-    if not Updating then
+    if not PayloadReady then
     begin
-      Options := Options + ' --logon=';
-      if WizardIsTaskSelected('logon') then Options := Options + '1' else Options := Options + '0';
-      Options := Options + ' --protection=';
-      if WizardIsTaskSelected('protection') then Options := Options + '1' else Options := Options + '0';
-    end;
-    if not RunMaintenance(Options, ExitCode) then
-    begin
-      GuardExit := 20;
-      SuppressibleMsgBox(CustomMessage('SetupProtectionError'), mbError, MB_OK, IDOK);
+      GuardExit := RestartRequiredExit;
+      Log('Windows must restart to finish installing the files. Skipping PowerOw maintenance.');
+      if Updating then
+        MsgBox(CustomMessage('SetupUpdateRestartRequired'), mbInformation, MB_OK);
     end
     else
-      RegWriteDWordValue(HKLM64, InstallKey, 'UpdateTerms', TermsVersion);
+    begin
+      Options := '--setup-install';
+      if FreshSetup then
+      begin
+        Options := Options + ' --logon=';
+        if WizardIsTaskSelected('logon') then Options := Options + '1' else Options := Options + '0';
+        Options := Options + ' --protection=';
+        if WizardIsTaskSelected('protection') then Options := Options + '1' else Options := Options + '0';
+      end;
+      if not RunMaintenance(Options, ExitCode) then
+      begin
+        GuardExit := 20;
+        SuppressibleMsgBox(CustomMessage('SetupProtectionError'), mbError, MB_OK, IDOK);
+      end
+      else
+        RegWriteDWordValue(HKLM64, InstallKey, 'UpdateTerms', TermsVersion);
+    end;
     if (not Updating) and (not WizardIsTaskSelected('desktopicon')) then
     begin
       DesktopLink := ExpandConstant('{commondesktop}\PowerOw.lnk');

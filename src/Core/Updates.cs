@@ -36,7 +36,7 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
     private int limitsWithoutDeadline;
     private EntityTagHeaderValue? etag;
     private UpdateRelease? cachedRelease;
-    internal DateTimeOffset RetryAt { get; private set; }
+    private DateTimeOffset restRetryAt;
     internal static Version CurrentVersion => typeof(Updates).Assembly.GetName().Version!;
     internal static string DisplayVersion(Version version) => "v" + version.ToString(version.Build > 0 ? 3 : 2);
     internal static string WindowTitle => "PowerOw " + DisplayVersion(CurrentVersion);
@@ -51,9 +51,7 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
             {
                 response.EnsureSuccessStatusCode();
                 var data = await ReadMetadata(response, timeout.Token).ConfigureAwait(false);
-                var release = ParseRelease(data, CurrentVersion);
-                RetryAt = default;
-                return release;
+                return ParseRelease(data, CurrentVersion);
             }
         }
         return await CheckLegacyRelease(timeout.Token).ConfigureAwait(false);
@@ -61,8 +59,8 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
 
     private async Task<UpdateRelease?> CheckLegacyRelease(CancellationToken cancellation)
     {
-        if (clock.GetUtcNow() < RetryAt)
-            throw new UpdateRateLimitedException(RetryAt);
+        if (clock.GetUtcNow() < restRetryAt)
+            throw new UpdateRateLimitedException(restRetryAt);
         using var request = Request(Latest);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.Add("X-GitHub-Api-Version", ApiVersion);
@@ -80,13 +78,13 @@ internal sealed class Updates(HttpClient client, TimeProvider? timeProvider = nu
         {
             if (reset is { } at && (retry is null || at > retry))
                 retry = at;
-            RetryAt = retry is { } deadline && deadline > now ? deadline
+            restRetryAt = retry is { } deadline && deadline > now ? deadline
                 : now.AddMinutes(1 << Math.Min(limitsWithoutDeadline++, 6));
-            throw new UpdateRateLimitedException(RetryAt);
+            throw new UpdateRateLimitedException(restRetryAt);
         }
         if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotModified)
         {
-            RetryAt = reset is { } deadline && deadline > now ? deadline : default;
+            restRetryAt = reset is { } deadline && deadline > now ? deadline : default;
             limitsWithoutDeadline = 0;
         }
         if (response.StatusCode == HttpStatusCode.NotModified && etag is not null)

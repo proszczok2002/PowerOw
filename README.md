@@ -8,7 +8,9 @@ PowerOw to menedżer autostartu Windows z obsługą klawiatury i czytników ekra
 
 1. Pobierz `PowerOw-Setup.exe` dla Windows 10 22H2 lub Windows 11 x64 i porównaj SHA-256 z `SHA256SUMS.txt` z tego samego wydania. Uruchom instalator i potwierdź monit administratora. Dla niepodpisanej kompilacji Windows wyświetla nazwę **Nieznany wydawca**. [Pobierz najnowsze wydanie](https://github.com/proszczok2002/PowerOw/releases/latest)
 2. Wybierz język, przejdź z powitania dalej i zapoznaj się z warunkami dołączonych składników Windows SDK. Po ich zaakceptowaniu wybierz folder instalacji. Domyślnie jest to `%ProgramFiles%\PowerOw`. Inny folder na lokalnym dysku musi być pusty, nowy albo zawierać istniejącą instalację PowerOw. Jego ścieżka musi być chroniona przed zmianą przez zwykłe konta.
-3. Na ekranie dodatkowych zadań Spacją przełącz skrót na pulpicie, start PowerOw po zalogowaniu i ochronę wpisów. To trzy niezależne wybory. Użyj **Dalej**, a następnie **Instaluj**. Na końcu możesz od razu uruchomić PowerOw lub otworzyć go później z menu Start.
+3. Przy pierwszej instalacji na ekranie dodatkowych zadań Spacją przełącz skrót na pulpicie, start PowerOw po zalogowaniu i ochronę wpisów. To trzy niezależne wybory. Użyj **Dalej**, a następnie **Instaluj**. Na końcu możesz od razu uruchomić PowerOw lub otworzyć go później z menu Start.
+
+Jeżeli kreator zatrzyma się podczas sprawdzania folderu, przeczytaj komunikat na stronie przygotowania. Odmowa związana z katalogiem, błąd jego odczytu i błąd uruchomienia sprawdzania mają osobne komunikaty. Dziennik instalacji znajdziesz po wpisaniu `%TEMP%` w oknie **Windows+R**. Wyszukaj najnowszy plik zaczynający się od `Setup Log`. Przy zgłoszeniu podaj tekst komunikatu i kod błędu, jeżeli jest widoczny. [Zgłoś problem z instalacją](https://github.com/proszczok2002/PowerOw/issues)
 
 Uruchomienie ze skrótu Start lub pulpitu wywołuje systemowy monit UAC. PowerOw pokazuje wpisy konta i komputera w tym samym oknie administratora. Zadanie systemowe `\PowerOw` uruchamia go przy logowaniu członka grupy Administratorzy z najwyższymi uprawnieniami, bez kolejnego monitu. Oddzielna usługa pilnuje wpisów systemowych również przy zamkniętym oknie. [Kontekst zadań Harmonogramu](https://learn.microsoft.com/windows/win32/taskschd/security-contexts-for-running-tasks)
 
@@ -16,13 +18,13 @@ W **Ustawieniach PowerOw** wybierz **Uruchamiaj PowerOw przy logowaniu do Window
 
 ### Aktualizacje
 
-Wydanie **1.05** pokazuje przygotowanie i postęp instalacji w jednym kompaktowym oknie. Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. W pytaniu i po instalacji zobaczysz numer **v1.0.5**. [Wydanie 1.05](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.5)
+Wydanie **1.06** rozróżnia przyczyny odmowy instalacji i zachowuje bieżące ustawienia przy ręcznej aktualizacji. Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Wydanie 1.06](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.6)
 
 Przy włączonej ochronie PowerOw sprawdza najnowsze stabilne wydanie z GitHuba także w zasobniku i pokazuje okno **Tak / Nie**. Jeśli Windows pozostawi fokus w bieżącej aplikacji, do pytania o aktualizację przejdziesz przez **Alt+Tab**. Przy wstrzymanej ochronie sprawdzenie następuje po otwarciu głównego okna. W ustawieniach możesz wyłączyć automatyczne sprawdzanie, zmienić częstotliwość sprawdzania w tle (domyślnie 15 minut) lub wybrać **Sprawdź aktualizacje teraz**.
 
 Po wybraniu **Tak** otworzy się okno postępu. Tab prowadzi przez stan pobierania, pasek postępu i przycisk **Anuluj**. PowerOw weryfikuje rozmiar i SHA-256 instalatora przed monitem UAC. Po zaakceptowaniu UAC zobaczysz kompaktowy pasek i procent instalacji. Po zakończeniu fokus trafia do pola **Opis zmian** tylko do odczytu. Naciśnij Tab, aby przejść do **Zamknij**, **Skopiuj do schowka** lub **Otwórz PowerOw**. **Zamknij** pozostawia program w zasobniku. Jeśli potrzebna jest akceptacja nowych warunków składników SDK, uruchom pełny kreator z najnowszego wydania.
 
-PowerOw odczytuje wersję, opis i sumę instalatora z pliku dołączonego do najnowszego wydania. Ta ścieżka działa także przy wyczerpanej puli GitHub REST API. Jeśli starszy PowerOw zgłasza limit lub błąd sprawdzania, pobierz aktualny instalator bezpośrednio z Releases. Przy ręcznym przejściu sprawdź zaznaczenia **Uruchamiaj PowerOw przy logowaniu do Windows** i **Pilnuj wpisów autostartu**. Kreator zapisuje wybory z tej strony. [Pobierz instalator](https://github.com/proszczok2002/PowerOw/releases/latest/download/PowerOw-Setup.exe)
+PowerOw odczytuje wersję, opis i sumę instalatora z publicznego pliku dołączonego do najnowszego wydania. Sprawdza go według ustawionego harmonogramu także podczas limitu zapasowego API GitHuba. Jeśli starszy PowerOw zgłasza błąd sprawdzania, pobierz aktualny instalator bezpośrednio z Releases. Ręczna aktualizacja zachowuje bieżące ustawienia autostartu i ochrony. Zmienisz je w **Ustawieniach PowerOw**. [Pobierz instalator](https://github.com/proszczok2002/PowerOw/releases/latest/download/PowerOw-Setup.exe)
 
 ### Zarządzanie autostartem
 
@@ -94,7 +96,7 @@ Select an item marked **Disabled in Windows** and press **Ctrl+E** or choose **E
 
 Open the notification area with **Windows+B** and find PowerOw or the hidden icons. Press **Enter** to open the main window or **Shift+F10** for commands such as **Settings…** and **Check for updates**. Uninstall through Windows Settings. This removes the installation directory, its system backups, the service, the PowerOw logon task and shortcuts. Use Restore before uninstalling if you need the system backups.
 
-With protection enabled, PowerOw checks for stable releases in the background every 15 minutes by default and asks before updating. With protection paused, it checks when you open the main window. Change the interval, disable automatic checks or use **Check for updates now** in Settings. Select **Yes**, follow the download progress and approve Windows UAC. One window shows preparation and installation, followed by release notes you can read, copy or close. PowerOw reads the latest version from a GitHub release file even when the REST API quota is exhausted. If you upgrade using the full installer, check your logon startup and protection selections in setup.
+With protection enabled, PowerOw checks for stable releases in the background every 15 minutes by default and asks before updating. With protection paused, it checks when you open the main window. Change the interval, disable automatic checks or use **Check for updates now** in Settings. Select **Yes**, follow the download progress and approve Windows UAC. One window shows preparation and installation, followed by release notes you can read, copy or close. PowerOw reads the latest version from a GitHub release file even when the REST API quota is exhausted. The full installer preserves the current logon startup and protection settings on upgrade.
 
 While protection is on, PowerOw notifies you of new Registry and Startup folder entries, boot and logon tasks, automatic application services, and newly registered MSIX/UWP startup declarations. It works from the notification area. Use **Ctrl+H** in the main window to read each entry’s name and location.
 
@@ -112,7 +114,7 @@ Bei aktivem Schutz meldet PowerOw neue Autostarteinträge auch aus dem Infoberei
 
 Wählen Sie einen Eintrag mit dem Status **In Windows deaktiviert** und drücken Sie **Strg+E** oder wählen Sie **Wieder aktivieren**. **In Windows deaktivieren** ändert den Windows-Schalter für `Run`-Einträge, Autostartordner und unterstützte MSIX/UWP-Aufgaben. Nach einer Änderung in den Windows-Einstellungen aktualisieren Sie die Liste mit **F5**. Bei zuvor außerhalb von PowerOw deaktivierten Diensten bestätigen Sie den automatischen Start. Windows-Richtlinien gelten weiterhin.
 
-Ein kompaktes Fenster zeigt die Vorbereitung und den Installationsfortschritt. Danach können Sie die Änderungen lesen oder kopieren, PowerOw öffnen oder den Hinweis schließen. PowerOw liest die Version auch bei ausgeschöpftem REST-API-Kontingent aus einer Datei der neuesten GitHub-Veröffentlichung. Prüfen Sie bei einem manuellen Update im Assistenten Ihre Auswahl für den Start bei der Anmeldung und den Schutz.
+Ein kompaktes Fenster zeigt die Vorbereitung und den Installationsfortschritt. Danach können Sie die Änderungen lesen oder kopieren, PowerOw öffnen oder den Hinweis schließen. PowerOw liest die Version auch bei ausgeschöpftem REST-API-Kontingent aus einer Datei der neuesten GitHub-Veröffentlichung. Bei einem manuellen Update bleiben die aktuellen Einstellungen für den Start bei der Anmeldung und den Schutz erhalten.
 
 ## Русский
 
@@ -126,7 +128,7 @@ PowerOw управляет автозагрузкой Windows. Записи мо
 
 Выберите запись со статусом **Отключено в Windows** и нажмите **Ctrl+E** или выберите **Включить снова**. Команда **Отключить в Windows** меняет системный переключатель для записей `Run`, папок автозагрузки и поддерживаемых задач MSIX/UWP. После изменений в параметрах Windows нажмите **F5**. Для служб, отключённых вне PowerOw, подтвердите автоматический запуск. Политики Windows продолжают действовать.
 
-Одно компактное окно показывает подготовку и ход установки. Затем можно прочитать или скопировать список изменений, открыть PowerOw или закрыть список. PowerOw получает версию из файла последнего выпуска GitHub даже при исчерпании лимита REST API. При обновлении через полный установщик проверьте выбранные в мастере параметры запуска при входе и защиты.
+Одно компактное окно показывает подготовку и ход установки. Затем можно прочитать или скопировать список изменений, открыть PowerOw или закрыть список. PowerOw получает версию из файла последнего выпуска GitHub даже при исчерпании лимита REST API. При обновлении через полный установщик сохраняются текущие параметры запуска при входе и защиты.
 
 ## Hrvatski
 
@@ -140,7 +142,7 @@ Dok je zaštita uključena, PowerOw prikazuje obavijesti o novim unosima automat
 
 Odaberite unos sa stanjem **Onemogućeno u Windowsu** i pritisnite **Ctrl+E** ili odaberite **Ponovo omogući**. Naredba **Onemogući u Windowsu** mijenja postavku sustava Windows za unose `Run`, mape za pokretanje i podržane zadatke MSIX/UWP. Nakon promjene u postavkama sustava Windows pritisnite **F5**. Za usluge onemogućene izvan PowerOwa potvrdite automatsko pokretanje. Pravila sustava Windows i dalje vrijede.
 
-Isti sažeti prozor prikazuje pripremu i napredak instalacije. Zatim možete pročitati ili kopirati opis promjena, otvoriti PowerOw ili zatvoriti opis. PowerOw čita verziju iz datoteke najnovijeg izdanja na GitHubu i kad je kvota REST API-ja iscrpljena. Pri ručnom ažuriranju u čarobnjaku provjerite opcije pokretanja pri prijavi i zaštite.
+Isti sažeti prozor prikazuje pripremu i napredak instalacije. Zatim možete pročitati ili kopirati opis promjena, otvoriti PowerOw ili zatvoriti opis. PowerOw čita verziju iz datoteke najnovijeg izdanja na GitHubu i kad je kvota REST API-ja iscrpljena. Ručno ažuriranje zadržava trenutačne postavke pokretanja pri prijavi i zaštite.
 
 ## Français
 
@@ -154,7 +156,7 @@ Lorsque la protection est active, PowerOw signale les nouvelles entrées de dém
 
 Sélectionnez une entrée à l’état **Désactivée dans Windows** et appuyez sur **Ctrl+E** ou choisissez **Réactiver**. **Désactiver dans Windows** modifie le réglage de Windows pour les entrées `Run`, les dossiers de démarrage et les tâches MSIX/UWP prises en charge. Après un changement dans les paramètres de Windows, appuyez sur **F5**. Pour les services désactivés en dehors de PowerOw, confirmez le démarrage automatique. Les stratégies Windows restent applicables.
 
-Une fenêtre compacte affiche la préparation et la progression de l’installation. Vous pouvez ensuite lire ou copier les notes, ouvrir PowerOw ou fermer les notes. PowerOw lit la version dans un fichier de la dernière publication GitHub, même après épuisement du quota de l’API REST. En cas de mise à jour avec l’installateur complet, vérifiez les options de lancement à l’ouverture de session et de protection dans l’assistant.
+Une fenêtre compacte affiche la préparation et la progression de l’installation. Vous pouvez ensuite lire ou copier les notes, ouvrir PowerOw ou fermer les notes. PowerOw lit la version dans un fichier de la dernière publication GitHub, même après épuisement du quota de l’API REST. La mise à jour avec l’installateur complet conserve les réglages actuels de lancement à l’ouverture de session et de protection.
 
 ## Español
 
@@ -168,11 +170,11 @@ Con la protección activa, PowerOw avisa de las nuevas entradas de inicio inclus
 
 Selecciona una entrada con estado **Desactivada en Windows** y pulsa **Ctrl+E** o elige **Volver a activar**. **Desactivar en Windows** cambia el ajuste de Windows para las entradas `Run`, las carpetas de inicio y las tareas MSIX/UWP compatibles. Después de cambiar un ajuste en Windows, pulsa **F5**. Para los servicios desactivados fuera de PowerOw, confirma el inicio automático. Las directivas de Windows siguen vigentes.
 
-Una ventana compacta muestra la preparación y el avance de la instalación. Después, puedes leer o copiar las notas, abrir PowerOw o cerrar las notas. PowerOw lee la versión de un archivo de la última publicación de GitHub incluso con la cuota de la API REST agotada. Si actualizas con el instalador completo, comprueba las opciones de inicio de sesión y protección en el asistente.
+Una ventana compacta muestra la preparación y el avance de la instalación. Después, puedes leer o copiar las notas, abrir PowerOw o cerrar las notas. PowerOw lee la versión de un archivo de la última publicación de GitHub incluso con la cuota de la API REST agotada. La actualización con el instalador completo conserva los ajustes de inicio de sesión y de protección.
 
 ## 简体中文
 
-同一个简洁窗口会显示准备和安装进度。安装结束后，你可以阅读或复制版本说明、打开 PowerOw，或关闭说明。即使 GitHub REST API 的请求额度用尽，PowerOw 仍可从最新版本附带的文件中读取版本信息。使用完整安装程序更新时，请在向导中检查登录时启动和保护选项。
+同一个简洁窗口会显示准备和安装进度。安装结束后，你可以阅读或复制版本说明、打开 PowerOw，或关闭说明。即使 GitHub REST API 的请求额度用尽，PowerOw 仍可从最新版本附带的文件中读取版本信息。使用完整安装程序更新时，会保留当前的登录启动和保护设置。
 
 启用保护后，即使 PowerOw 在通知区域后台运行，也会报告新添加的启动项。按 **Ctrl+H** 可在活动日志中查看检测到的启动项名称及其位置。
 

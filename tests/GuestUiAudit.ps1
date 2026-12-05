@@ -10,6 +10,7 @@ param(
     [switch]$AttachedUpdateInstall,
     [switch]$ActivateInstallOptions,
     [switch]$LeaveInstallerDefaults,
+    [switch]$PreserveInstalledSettings,
     [switch]$PauseInstallerProtection,
     [switch]$SkipLaunch,
     [switch]$ExistingUpdateOffer,
@@ -18,6 +19,7 @@ param(
     [switch]$TaskMissing,
     [ValidateSet('Both','Logon','Protection')][string]$SettingsToChange = 'Both',
     [ValidatePattern('^v\d+\.\d+(\.\d+){0,2}$')][string]$ExpectedUpdateVersion = 'v1.0.1',
+    [string]$ExpectedReleaseNotesPath,
     [ValidatePattern('^[0-9a-f]{5}$')][string]$StartupProbeTag,
     [ValidateSet('Switches','EnableAfterRestart','VerifyLogon','Cleanup')][string]$ManagementPhase = 'Switches'
 )
@@ -375,8 +377,14 @@ function Test-UpdateResult {
     }
     $field = Expect-Focus '^Opis zmian$'
     $notes = Text-Value $field
-    if ($field.Current.ControlType -ne $controlType::Edit -or $notes -notmatch 'pasek (i procent instalacji|postępu instalacji)') {
+    if ($field.Current.ControlType -ne $controlType::Edit -or [string]::IsNullOrWhiteSpace($notes)) {
         throw 'The update notes were not available in the focused edit field.'
+    }
+    if ($ExpectedReleaseNotesPath) {
+        $expectedNotes = [IO.File]::ReadAllText($ExpectedReleaseNotesPath)
+        if (($notes.Trim() -replace '\r\n', "`n") -cne ($expectedNotes.Trim() -replace '\r\n', "`n")) {
+            throw 'The dialog did not display the Polish notes for the tested release.'
+        }
     }
     Press 'x'
     if ((Text-Value $field) -ne $notes) { throw 'The release notes could be edited.' }
@@ -453,6 +461,13 @@ try {
         }
         'NotificationsPaused' { Test-NotificationProtection }
         'Setup' {
+            if ($PreserveInstalledSettings) {
+                if ($program -ne $custom -or !$LeaveInstallerDefaults) { throw 'Repair audit requires the existing folder and installer defaults.' }
+                $previousTask = (Get-ScheduledTask -TaskName PowerOw).Settings.Enabled
+                $previousPaused = (Get-Content -LiteralPath (Join-Path $program 'Data\startup.json') -Raw | ConvertFrom-Json).Paused
+                $previousAppearance = [IO.File]::ReadAllText((Join-Path $program 'Appearance.ini'))
+                if ($previousTask -or !$previousPaused) { throw 'Disable logon and protection from Settings before the repair.' }
+            }
             if (-not $program -and (Test-Path -LiteralPath $custom) -and -not (Get-ChildItem -LiteralPath $custom -Force)) {
                 [IO.Directory]::Delete($custom, $false)
             }
@@ -490,6 +505,18 @@ try {
             Wait-Speech 'Utwórz skrót na &pulpicie'
             $expectedIconsAndLogon = $ActivateInstallOptions.IsPresent -or $LeaveInstallerDefaults.IsPresent
             $expectedProtection = $expectedIconsAndLogon -and !$PauseInstallerProtection.IsPresent
+            if ($PreserveInstalledSettings) {
+                $nextItem = $null
+                for ($i=0; $i -lt 3; $i++) {
+                    $speechCount = @(Get-Content -LiteralPath $speech -Encoding UTF8).Count
+                    Press '{DOWN}'
+                    Start-Sleep -Milliseconds 250
+                    $nextItem = @(Get-Content -LiteralPath $speech -Encoding UTF8 | Select-Object -Skip $speechCount)
+                    if ($nextItem -match 'Uruchamiaj PowerOw przy logowaniu|Pilnuj wpisów autostartu') {
+                        throw 'Repair listed a fresh installation option.'
+                    }
+                }
+            }
             if (!$LeaveInstallerDefaults) {
                 Press ' '
                 $toggle = $null
@@ -518,14 +545,19 @@ try {
             }
             if (-not (Test-Path -LiteralPath "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\PowerOw.lnk")) { throw 'The Start shortcut is missing.' }
             $task = Get-ScheduledTask -TaskName PowerOw
-            if ($task.Settings.Enabled -ne $expectedIconsAndLogon -or $task.Principal.RunLevel -ne 'Highest') {
+            $expectedLogon = if ($PreserveInstalledSettings) { $previousTask } else { $expectedIconsAndLogon }
+            if ($task.Settings.Enabled -ne $expectedLogon -or $task.Principal.RunLevel -ne 'Highest') {
                 throw 'Installer did not save the chosen logon option.'
             }
             $state = Get-Content -LiteralPath (Join-Path $program 'Data\startup.json') -Raw | ConvertFrom-Json
-            if ($state.Paused -eq $expectedProtection) { throw 'Installer did not save the chosen protection option.' }
+            $expectedPaused = if ($PreserveInstalledSettings) { $previousPaused } else { !$expectedProtection }
+            if ($state.Paused -ne $expectedPaused) { throw 'Installer did not save the chosen protection option.' }
+            if ($PreserveInstalledSettings -and ([IO.File]::ReadAllText((Join-Path $program 'Appearance.ini')) -cne $previousAppearance)) {
+                throw 'Repair changed the interface defaults.'
+            }
             if ((Get-ItemProperty -LiteralPath $installKey).UpdateTerms -ne 1 -or
                 !(Test-Path -LiteralPath (Join-Path $program 'Licenses\Windows-SDK.txt'))) { throw 'SDK terms or license files are missing.' }
-            Write-Result "Installed to $program. Start shortcut present. Desktop and logon enabled=$expectedIconsAndLogon. Protection paused=$($state.Paused)."
+            Write-Result "Installed to $program. Start shortcut present. Desktop=$expectedIconsAndLogon. Logon=$expectedLogon. Protection paused=$($state.Paused)."
             if ($SkipLaunch) {
                 $null = Wait-For { Current-Speech 'Uruchom aplikację PowerOw' } 'initial focus on launch checkbox'
                 Press ' '

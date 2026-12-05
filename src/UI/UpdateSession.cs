@@ -14,6 +14,7 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
     private UpdateRelease? pending;
     private bool pendingForOpening;
     private bool opened;
+    private bool retryOpening;
     private bool protection;
     private bool working;
     private bool disposed;
@@ -25,7 +26,10 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
         if (settings.AutomaticUpdates != value.AutomaticUpdates || settings.UpdateIntervalMinutes != value.UpdateIntervalMinutes)
             next = default;
         if (!value.AutomaticUpdates)
+        {
             pending = null;
+            retryOpening = false;
+        }
         settings = value;
     }
 
@@ -36,8 +40,8 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
         protection = enabled;
     }
 
-    internal static bool ShouldCheck(bool automatic, bool protection, bool opening, DateTimeOffset now, DateTimeOffset next) =>
-        automatic && (protection ? now >= next : opening);
+    internal static bool ShouldCheck(bool automatic, bool protection, bool opening, bool retryOpening,
+        DateTimeOffset now, DateTimeOffset next) => automatic && (protection ? now >= next : opening || retryOpening && now >= next);
 
     internal async Task Tick()
     {
@@ -56,12 +60,15 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
             return;
         }
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        if (now < updates.RetryAt || !ShouldCheck(settings.AutomaticUpdates, protection, opened && window.Visible, now, next))
+        bool opening = opened && window.Visible;
+        bool retryVisible = retryOpening && window.Visible;
+        if (!ShouldCheck(settings.AutomaticUpdates, protection, opening, retryVisible, now, next))
             return;
-        bool foreground = opened && window.Visible;
         opened = false;
+        retryOpening = false;
         next = now.AddMinutes(settings.UpdateIntervalMinutes);
         working = true;
+        bool foreground = opening || retryVisible;
         try
         {
             var update = await updates.Check(stop.Token);
@@ -71,7 +78,7 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
                 pendingForOpening = foreground;
             }
         }
-        catch (UpdateRateLimitedException) { opened |= foreground && !protection; }
+        catch (UpdateRateLimitedException) { retryOpening = foreground && !protection && settings.AutomaticUpdates; }
         catch (Exception error) when (Expected(error)) { }
         finally { working = false; }
     }
@@ -91,6 +98,7 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
             if (disposed || owner?.IsDisposed == true)
                 return;
             pending = null;
+            retryOpening = false;
             next = DateTimeOffset.UtcNow.AddMinutes(settings.UpdateIntervalMinutes);
             if (update is null)
                 Message(owner, text, "UpdateCurrent");
