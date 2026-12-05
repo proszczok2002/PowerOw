@@ -30,8 +30,11 @@ internal sealed class UpdateInstall : IDisposable
             !Version.TryParse(properties.ProductVersion?.Trim(), out var reported) ||
             version != new Version(reported.Major, reported.Minor, Math.Max(0, reported.Build), 0))
             throw new InvalidDataException();
-        string sid = AccountAccess.Sid ?? throw new UpdateConsentUnavailableException();
-        var desktop = new SecurityIdentifier(sid);
+        return AccountAccess.StartUpdateConsent(PrepareLauncher, language == "zh-CN" ? "zh" : language, tray);
+    }
+
+    private string PrepareLauncher(SecurityIdentifier desktop)
+    {
         string source = Path.Combine(InstallPaths.Root, ConsentName);
         SafePaths.RequirePlain(source);
         string launcher = Path.Combine(staging.FullName, ConsentName);
@@ -45,7 +48,7 @@ internal sealed class UpdateInstall : IDisposable
         var directorySecurity = new DirectorySecurity();
         Grant(directorySecurity, desktop, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit);
         staging.SetAccessControl(directorySecurity);
-        return AccountAccess.StartUpdateConsent(launcher, language == "zh-CN" ? "zh" : language, tray);
+        return launcher;
     }
 
     private static void Grant(FileSystemSecurity security, SecurityIdentifier? desktop, InheritanceFlags inheritance)

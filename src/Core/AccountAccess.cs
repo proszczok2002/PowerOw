@@ -13,11 +13,8 @@ internal sealed class UpdateConsentUnavailableException()
 internal static class AccountAccess
 {
     private const int TokenSessionId = 12;
-    private const int TokenElevationType = 18;
     private const int TokenLinkedToken = 19;
     private const int TokenElevation = 20;
-    private const int ElevationTypeFull = 2;
-    private const int ElevationTypeLimited = 3;
     private static readonly Guid LocalData = new("F1B32785-6FBA-4FCF-9D55-7B8E7F157091");
     private static readonly Guid Startup = new("B97D20BB-F46A-4C97-BA10-5E3608430854");
     private static SafeAccessTokenHandle? shellToken;
@@ -29,16 +26,7 @@ internal static class AccountAccess
     {
         // The main window is elevated. Registry and file operations belonging to the desktop account
         // use Explorer's token so that redirected folders and registry links cannot gain write access.
-        uint processId = 0;
-        IntPtr shell = GetShellWindow();
-        if (shell != IntPtr.Zero)
-            _ = GetWindowThreadProcessId(shell, out processId);
-        if (processId != 0)
-        {
-            using var process = OpenProcess(0x1000, false, processId);
-            if (!process.IsInvalid && OpenProcessToken(process, 0xE, out var token))
-                shellToken = token;
-        }
+        shellToken = OpenDesktopToken();
         using var identity = WindowsIdentity.GetCurrent();
         if (shellToken is null && GetTokenInformation(identity.AccessToken, TokenLinkedToken, out IntPtr linked, IntPtr.Size, out _))
         {
@@ -98,18 +86,25 @@ internal static class AccountAccess
         return RegistryKey.FromHandle(handle, view);
     }
 
-    internal static Task<int> StartUpdateConsent(string launcher, string language, bool tray)
+    internal static Task<int> StartUpdateConsent(Func<SecurityIdentifier, string> prepareLauncher, string language, bool tray)
     {
         var desktop = shellToken;
-        if (desktop is null || !ReadTokenInt(desktop, TokenElevation, out int elevated))
+        using var current = OpenDesktopToken();
+        if (current is not null)
+        {
+            if (desktop is not null && !SameDesktopAccount(desktop, current))
+                throw new UpdateConsentUnavailableException();
+            if (IsUnelevated(current))
+                desktop = current;
+        }
+        if (desktop is null || !IsUnelevated(desktop))
             throw new UpdateConsentUnavailableException();
-        using var limited = elevated == 0 ? null : LimitedLinkedToken(desktop);
-        if (elevated != 0 && limited is null)
-            throw new UpdateConsentUnavailableException();
-        if (!DuplicateTokenEx(limited ?? desktop, 0x02000000, IntPtr.Zero, 2, 1, out var primary))
+        if (!DuplicateTokenEx(desktop, 0x02000000, IntPtr.Zero, 2, 1, out var primary))
             throw new Win32Exception(Marshal.GetLastWin32Error(), "DuplicateTokenEx");
         using (primary)
         {
+            using var identity = new WindowsIdentity(desktop.DangerousGetHandle());
+            string launcher = prepareLauncher(identity.User ?? throw new UpdateConsentUnavailableException());
             var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>(), Desktop = @"winsta0\default" };
             var line = new StringBuilder($"\"{launcher}\" {language} {(tray ? "1" : "0")}");
             if (!CreateProcessWithTokenW(primary, 0, launcher, line, 0, IntPtr.Zero,
@@ -126,33 +121,27 @@ internal static class AccountAccess
         }
     }
 
-    private static SafeAccessTokenHandle? LimitedLinkedToken(SafeAccessTokenHandle desktop)
+    private static SafeAccessTokenHandle? OpenDesktopToken()
     {
-        if (!ReadTokenInt(desktop, TokenElevationType, out int type) || type != ElevationTypeFull ||
-            !ReadTokenInt(desktop, TokenSessionId, out int session) ||
-            !GetTokenInformation(desktop, TokenLinkedToken, out IntPtr linked, IntPtr.Size, out _))
+        IntPtr shell = GetShellWindow();
+        if (shell == IntPtr.Zero || GetWindowThreadProcessId(shell, out uint processId) == 0 || processId == 0)
             return null;
-
-        var limited = new SafeAccessTokenHandle(linked);
-        bool valid = false;
-        try
-        {
-            if (limited.IsInvalid || !ReadTokenInt(limited, TokenElevationType, out int linkedType) || linkedType != ElevationTypeLimited ||
-                !ReadTokenInt(limited, TokenElevation, out int elevated) || elevated != 0 ||
-                !ReadTokenInt(limited, TokenSessionId, out int linkedSession) || linkedSession != session)
-                return null;
-
-            using var desktopIdentity = new WindowsIdentity(desktop.DangerousGetHandle());
-            using var limitedIdentity = new WindowsIdentity(limited.DangerousGetHandle());
-            valid = desktopIdentity.User is { } desktopUser && desktopUser == limitedIdentity.User;
-            return valid ? limited : null;
-        }
-        finally
-        {
-            if (!valid)
-                limited.Dispose();
-        }
+        using var process = OpenProcess(0x1000, false, processId);
+        return !process.IsInvalid && OpenProcessToken(process, 0xE, out var token) ? token : null;
     }
+
+    private static bool SameDesktopAccount(SafeAccessTokenHandle desktop, SafeAccessTokenHandle current)
+    {
+        if (!ReadTokenInt(desktop, TokenSessionId, out int desktopSession) ||
+            !ReadTokenInt(current, TokenSessionId, out int currentSession) || desktopSession != currentSession)
+            return false;
+        using var desktopIdentity = new WindowsIdentity(desktop.DangerousGetHandle());
+        using var currentIdentity = new WindowsIdentity(current.DangerousGetHandle());
+        return desktopIdentity.User is { } desktopUser && desktopUser == currentIdentity.User;
+    }
+
+    private static bool IsUnelevated(SafeAccessTokenHandle token) =>
+        ReadTokenInt(token, TokenElevation, out int elevated) && elevated == 0;
 
     private static bool ReadTokenInt(SafeAccessTokenHandle token, int kind, out int value) =>
         GetTokenInformation(token, kind, out value, sizeof(int), out _);
