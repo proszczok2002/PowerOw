@@ -198,12 +198,26 @@ function Test-Refusal([string]$Name, [string]$Installer, [string]$Target, [strin
         $focused.Current.ProcessId -eq $wizardPid -and (Read-ControlValue $focused) -eq $Target
     } "the selected destination $Target"
     Press '%d'
-    if (Find-Window 'Folder już istnieje' $wizardPid) { Press '%t' }
-    $null = Wait-For { Find-Control $wizard '^' 'CheckListBox' } 'the additional options page'
+    $null = Wait-For {
+        $focused = $automation::FocusedElement
+        if ($focused.Current.ProcessId -eq $wizardPid -and $focused.Current.Name -match '^&?(Yes|Tak)$') {
+            Press '{ENTER}'
+        }
+        Find-Control $wizard '^' 'CheckListBox'
+    } 'the additional options page'
     Press '%d'
     $null = Wait-For { Find-Control $wizard '^Instaluj$' } 'the Ready to Install page'
     Press '%i'
 
+    if ($Name -eq 'helper-launch-failure') {
+        $native = Wait-For {
+            Select-String -LiteralPath $log -Pattern 'Could not start PowerOw\.LocationCheck\.exe \(Windows error (193|216)\): .+' |
+                Select-Object -First 1
+        } 'the original Windows loader error'
+        $code = $native.Matches[0].Groups[1].Value
+        $Message = $Message.Replace('{code}', $code)
+        $Diagnostics = @("Could not start PowerOw.LocationCheck.exe (Windows error $code)")
+    }
     $reason = Wait-For { Find-Control $wizard ([regex]::Escape($Message)) '^.*$' } "the refusal for $Name" 40
     Write-Result "Accessible refusal: $($reason.Current.Name -replace '[\r\n]+', ' ')"
     foreach ($line in ($Diagnostics + "PrepareToInstall failed: $Message")) {
@@ -268,8 +282,8 @@ try {
         $cases['helper-launch-failure'] = @{
             Installer = $brokenSetup
             Target = $launchTarget
-            Message = 'Windows nie mógł uruchomić narzędzia do sprawdzania folderu instalacji (błąd 193). Zajrzyj do dziennika instalacji.'
-            Diagnostics = @('Could not start PowerOw.LocationCheck.exe (Windows error 193)')
+            Message = 'Windows nie mógł uruchomić narzędzia do sprawdzania folderu instalacji (błąd {code}). Zajrzyj do dziennika instalacji.'
+            Diagnostics = @()
         }
     } else {
         if (!$observing) { Write-Result 'SKIP optional injected helper failure: separate installer not supplied.' }

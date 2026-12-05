@@ -1,5 +1,21 @@
 # Audyt PowerOw
 
+## Wydanie 1.06 (v1.0.6)
+
+Instalator rozróżnia odmowę uprawnień, niedozwoloną ścieżkę, zajęty katalog, błąd odczytu i błąd uruchomienia sprawdzania. Przy awarii uruchomienia zapisuje oryginalny kod Windows i opis systemowy. Gdy sprawdzanie wykaże problem z katalogiem, log podaje jego element i powód odmowy. [Dokumentacja Inno Setup Exec](https://jrsoftware.org/inno-setup/documentation/topic_isxfunc_exec.htm)
+
+Kreator odmówił instalacji w ścieżce z nadrzędnym katalogiem zapisywalnym przez zwykłe konta, w podkatalogu Windows, w ścieżce przecinającej plik oraz w zajętym katalogu. Zawartość i uprawnienia zajętego folderu zostały zachowane. Osobny instalator testowy z nieuruchamialnym pomocnikiem wyświetlił rzeczywisty kod 216 i zapisał jego opis systemowy. Po odmowach nie powstała rejestracja PowerOw. Plik testowy jest poza wydaniem.
+
+Na Windows 11 x64 z aktywnym Defenderem wykonano próby pełnego kreatora i cichej aktualizacji. Przy ręcznej naprawie z istniejącym skrótem NVDA odczytał wybór skrótu. Po zakończeniu skrót pozostał na pulpicie. Autostart wcześniej wyłączony w ustawieniach PowerOw pozostał wyłączony, a ochrona pozostała wstrzymana. W cichym trybie NVDA odczytał przygotowanie, postęp oraz opis zmian. Sprawdzono zamknięcie dialogu, kopiowanie całego opisu i otwarcie programu.
+
+Próbę czystej instalacji powtórzono na końcowym instalatorze. Domyślne opcje zapisały włączony autostart, aktywną ochronę i oba skróty. Test logowania na wcześniejszej kompilacji tej poprawki potwierdził uruchomienie PowerOw z podniesionym tokenem, bez monitu UAC. NVDA odczytał ikonę i menu zasobnika przed otwarciem głównego okna.
+
+W osobnej próbie proces testowy przytrzymał otwarty plik licencji w katalogu programu. Instalator wyświetlił komunikat o potrzebie restartu. Dziennik potwierdził odłożenie podmiany, pominięcie konfiguracji usługi i brak uruchomienia programu w sesji użytkownika. Po restarcie sprawdzono sumę podmienionego pliku i działającą usługę. PowerOw pozostał wyłączony przy logowaniu zgodnie z ustawieniem próby. Kolejność zdarzeń sprawdzono w implementacji użytej wersji Inno Setup. [Kod źródłowy Inno Setup 6.7.2](https://github.com/jrsoftware/issrc/blob/is-6_7_2/Projects/Src/Setup.Install.HelperFunc.pas#L481-L505)
+
+Dezinstalator usunął folder wraz z dodanymi plikami, skróty, rejestrację, zadanie i usługę. Cel złącza wskazującego poza katalog programu został zachowany. NVDA odczytał pytanie o usunięcie całego folderu oraz zakończenie dezinstalacji.
+
+Testy automatyczne objęły 216 kluczy w ośmiu językach, 24 kombinacje języka i motywu oraz symulację przywrócenia publicznego pliku wydania przed upływem limitu GitHub REST API. Ponowienie pobrania pliku nie wysyłało dodatkowych zapytań do objętego limitem API. Pełny przebieg zaliczył 3878 kontroli. [Limity GitHub REST API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+
 ## Wydanie 1.05 (v1.0.5)
 
 Na Windows 11 26H2 x64 otwarto pełny kreator w Eksploratorze po usunięciu folderu poprzedniej instalacji, zadania i usługi. Zostawiono zaznaczoną opcję autostartu i wyłączono otwarcie aplikacji na końcu. Przed wyłączeniem VM zadanie było włączone i jeszcze się nie wykonało. Po uruchomieniu Harmonogram odnotował wyzwalacz logowania. PowerOw pojawił się z podniesionym tokenem bez monitu UAC. Polski NVDA 2026.3.1 odczytał ikonę i nazwę menu zasobnika, zanim otwarto główne okno. Zmiana ustawienia PowerOw na wyłączone i ponownie na włączone zmieniła stan rzeczywistego zadania. [Zadania logowania Microsoftu](https://learn.microsoft.com/en-us/windows/win32/taskschd/logontrigger)
