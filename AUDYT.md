@@ -1,5 +1,15 @@
 # Audyt PowerOw
 
+## Wydanie 1.08 (v1.0.8)
+
+Na Windows 11 x64 z aktywnym Defenderem wykonano próbę po restarcie i rzeczywistym wyłączeniu trybu zatwierdzania przez administratora (`EnableLUA=0`). Explorer i proces testowy miały pełne, nierozdzielone tokeny tego samego konta i sesji. Zainstalowana 1.07 odmówiła uruchomienia instalatora 1.08. Ten sam instalator przeszedł przez kod aktualizatora 1.08 i zakończył się kodem 0 bez dodatkowego monitu Windows. [Ustawienia UAC w Windows](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration?tabs=reg)
+
+NVDA na tej maszynie odczytał przygotowanie, pasek instalacji i pole **Opis zmian**. Klawiaturą sprawdzono nawigację w polu tylko do odczytu, kopiowanie całego opisu, zamknięcie okna i otwarcie zaktualizowanego PowerOw.
+
+Przy ustawieniu **Nigdy nie powiadamiaj** Explorer nadal miał ograniczony token, a instalator zakończył pracę kodem 0. Po przywróceniu domyślnego UAC Windows wyświetlił rzeczywisty monit dla instalatora. Po potwierdzeniu instalator też zakończył pracę kodem 0. We wszystkich trzech próbach wykorzystano identyczną paczkę z końcowego wydania.
+
+Kontrole automatyczne objęły odrzucenie manifestu z pustym elementem listy plików oraz przejście rzeczywistej obsługi ręcznego sprawdzania po otrzymaniu nieprawidłowych metadanych. Sprawdzono pobieranie z weryfikacją SHA-256, 217 kluczy w ośmiu językach i 24 kombinacje języka i motywu. Pełny przebieg zaliczył 3897 kontroli.
+
 ## Wydanie 1.07 (v1.0.7)
 
 Na testowym Windows 11 ustawiono suwak UAC na **Nigdy nie powiadamiaj**. Rejestr wskazywał `EnableLUA=1` i `ConsentPromptBehaviorAdmin=0`. Zwykła sesja z gotowym Eksploratorem zakończyła aktualizację już w 1.06. Windows zgodnie z ustawieniem podniósł uprawnienia bez dodatkowego monitu. [Jak działa UAC](https://learn.microsoft.com/en-us/windows/win32/secauthz/user-account-control)
