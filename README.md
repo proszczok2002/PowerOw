@@ -18,13 +18,13 @@ W **Ustawieniach PowerOw** wybierz **Uruchamiaj PowerOw przy logowaniu do Window
 
 ### Aktualizacje
 
-Wydanie **1.06** rozróżnia przyczyny odmowy instalacji i zachowuje bieżące ustawienia przy ręcznej aktualizacji. Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Wydanie 1.06](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.6)
+Wydanie **1.07** poprawia przekazanie instalatora do Windows i pokazuje kod przy nieudanej aktualizacji. Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Wydanie 1.07](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.7)
 
 Przy włączonej ochronie PowerOw sprawdza najnowsze stabilne wydanie z GitHuba także w zasobniku i pokazuje okno **Tak / Nie**. Jeśli Windows pozostawi fokus w bieżącej aplikacji, do pytania o aktualizację przejdziesz przez **Alt+Tab**. Przy wstrzymanej ochronie sprawdzenie następuje po otwarciu głównego okna. W ustawieniach możesz wyłączyć automatyczne sprawdzanie, zmienić częstotliwość sprawdzania w tle (domyślnie 15 minut) lub wybrać **Sprawdź aktualizacje teraz**.
 
 Po wybraniu **Tak** otworzy się okno postępu. Tab prowadzi przez stan pobierania, pasek postępu i przycisk **Anuluj**. PowerOw weryfikuje rozmiar i SHA-256 instalatora przed monitem UAC. Po zaakceptowaniu UAC zobaczysz kompaktowy pasek i procent instalacji. Po zakończeniu fokus trafia do pola **Opis zmian** tylko do odczytu. Naciśnij Tab, aby przejść do **Zamknij**, **Skopiuj do schowka** lub **Otwórz PowerOw**. **Zamknij** pozostawia program w zasobniku. Jeśli potrzebna jest akceptacja nowych warunków składników SDK, uruchom pełny kreator z najnowszego wydania.
 
-Wbudowana aktualizacja oczekuje pulpitu Windows z włączonym trybem zatwierdzania przez administratora UAC. Jeżeli ten tryb jest całkowicie wyłączony, użyj pełnego instalatora lub przywróć domyślną konfigurację UAC i uruchom ponownie Windows. [Ustawienia UAC w Windows](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration)
+O tym, czy po wybraniu **Tak** pojawi się systemowy monit, decyduje ustawienie UAC w Windows. Przy **Nigdy nie powiadamiaj** Windows może podnieść uprawnienia instalatora bez dodatkowego monitu. Wbudowana aktualizacja wymaga pulpitu z działającym trybem zatwierdzania przez administratora. Jeżeli ten tryb jest całkowicie wyłączony, użyj pełnego instalatora. [Jak działa UAC](https://learn.microsoft.com/en-us/windows/win32/secauthz/user-account-control)
 
 PowerOw odczytuje wersję, opis i sumę instalatora z publicznego pliku dołączonego do najnowszego wydania. Sprawdza go według ustawionego harmonogramu także podczas limitu zapasowego API GitHuba. Jeśli starszy PowerOw zgłasza błąd sprawdzania, pobierz aktualny instalator bezpośrednio z Releases. Ręczna aktualizacja zachowuje bieżące ustawienia autostartu i ochrony. Zmienisz je w **Ustawieniach PowerOw**. [Pobierz instalator](https://github.com/proszczok2002/PowerOw/releases/latest/download/PowerOw-Setup.exe)
 

@@ -30,7 +30,7 @@ internal sealed class UpdateInstall : IDisposable
             !Version.TryParse(properties.ProductVersion?.Trim(), out var reported) ||
             version != new Version(reported.Major, reported.Minor, Math.Max(0, reported.Build), 0))
             throw new InvalidDataException();
-        string sid = AccountAccess.Sid ?? throw new StartupException(Problem.AccessDenied);
+        string sid = AccountAccess.Sid ?? throw new UpdateConsentUnavailableException();
         var desktop = new SecurityIdentifier(sid);
         string source = Path.Combine(InstallPaths.Root, ConsentName);
         SafePaths.RequirePlain(source);

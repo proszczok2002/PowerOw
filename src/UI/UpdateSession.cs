@@ -183,6 +183,7 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
         form.Body.Controls.Add(status, 0, 0);
         form.Body.Controls.Add(bar, 0, 1);
         string? result = null;
+        int errorCode = 0;
         bool finished = false;
         bool consent = false;
         form.FormClosing += (_, args) =>
@@ -226,18 +227,24 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
                     !window.Visible || window.WindowState == FormWindowState.Minimized);
                 if (exit != 0)
                 {
+                    errorCode = exit;
                     if (exit != 1223)
                         UpdateInstall.RecordFailure("Installer", exit);
                     result = exit == 1223 ? "UpdateCanceled" : "UpdateInstallFailed";
                 }
             }
             catch (OperationCanceledException) { result = "UpdateCanceled"; }
+            catch (UpdateConsentUnavailableException error)
+            {
+                UpdateInstall.RecordFailure("Desktop token unavailable", error.HResult);
+                result = "UpdateConsentUnavailable";
+            }
             catch (Exception error) when (Expected(error))
             {
                 string phase = consent && error is System.ComponentModel.Win32Exception win32 ? win32.Message :
                     consent ? "Start" : "Download";
-                UpdateInstall.RecordFailure(phase,
-                    error is System.ComponentModel.Win32Exception native ? native.NativeErrorCode : error.HResult);
+                errorCode = error is System.ComponentModel.Win32Exception native ? native.NativeErrorCode : error.HResult;
+                UpdateInstall.RecordFailure(phase, errorCode);
                 result = consent ? "UpdateInstallFailed" : "UpdateDownloadFailed";
             }
             finally
@@ -252,7 +259,8 @@ internal sealed class UpdateSession(MainForm window, Preferences preferences, Up
         else
             form.ShowDialog(owner);
         if (result is not null && !disposed)
-            Message(owner, text, result, result == "UpdateCanceled" ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            Message(owner, text, result, result == "UpdateCanceled" ? MessageBoxIcon.Information : MessageBoxIcon.Warning,
+                result == "UpdateInstallFailed" ? [$"0x{errorCode:X8}"] : []);
     }
 
     private static void Announce(TextBox status) =>

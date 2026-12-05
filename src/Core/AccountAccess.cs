@@ -7,8 +7,17 @@ using Microsoft.Win32.SafeHandles;
 
 namespace PowerOw;
 
+internal sealed class UpdateConsentUnavailableException()
+    : InvalidOperationException("An unelevated desktop token is unavailable.");
+
 internal static class AccountAccess
 {
+    private const int TokenSessionId = 12;
+    private const int TokenElevationType = 18;
+    private const int TokenLinkedToken = 19;
+    private const int TokenElevation = 20;
+    private const int ElevationTypeFull = 2;
+    private const int ElevationTypeLimited = 3;
     private static readonly Guid LocalData = new("F1B32785-6FBA-4FCF-9D55-7B8E7F157091");
     private static readonly Guid Startup = new("B97D20BB-F46A-4C97-BA10-5E3608430854");
     private static SafeAccessTokenHandle? shellToken;
@@ -31,7 +40,7 @@ internal static class AccountAccess
                 shellToken = token;
         }
         using var identity = WindowsIdentity.GetCurrent();
-        if (shellToken is null && GetTokenInformation(identity.AccessToken, 19, out IntPtr linked, IntPtr.Size, out _))
+        if (shellToken is null && GetTokenInformation(identity.AccessToken, TokenLinkedToken, out IntPtr linked, IntPtr.Size, out _))
         {
             var candidate = new SafeAccessTokenHandle(linked);
             using var account = new WindowsIdentity(candidate.DangerousGetHandle());
@@ -91,9 +100,13 @@ internal static class AccountAccess
 
     internal static Task<int> StartUpdateConsent(string launcher, string language, bool tray)
     {
-        if (shellToken is null || !GetTokenInformation(shellToken, 20, out int elevated, sizeof(int), out _) || elevated != 0)
-            throw new StartupException(Problem.AccessDenied);
-        if (!DuplicateTokenEx(shellToken, 0x02000000, IntPtr.Zero, 2, 1, out var primary))
+        var desktop = shellToken;
+        if (desktop is null || !ReadTokenInt(desktop, TokenElevation, out int elevated))
+            throw new UpdateConsentUnavailableException();
+        using var limited = elevated == 0 ? null : LimitedLinkedToken(desktop);
+        if (elevated != 0 && limited is null)
+            throw new UpdateConsentUnavailableException();
+        if (!DuplicateTokenEx(limited ?? desktop, 0x02000000, IntPtr.Zero, 2, 1, out var primary))
             throw new Win32Exception(Marshal.GetLastWin32Error(), "DuplicateTokenEx");
         using (primary)
         {
@@ -112,6 +125,37 @@ internal static class AccountAccess
             });
         }
     }
+
+    private static SafeAccessTokenHandle? LimitedLinkedToken(SafeAccessTokenHandle desktop)
+    {
+        if (!ReadTokenInt(desktop, TokenElevationType, out int type) || type != ElevationTypeFull ||
+            !ReadTokenInt(desktop, TokenSessionId, out int session) ||
+            !GetTokenInformation(desktop, TokenLinkedToken, out IntPtr linked, IntPtr.Size, out _))
+            return null;
+
+        var limited = new SafeAccessTokenHandle(linked);
+        bool valid = false;
+        try
+        {
+            if (limited.IsInvalid || !ReadTokenInt(limited, TokenElevationType, out int linkedType) || linkedType != ElevationTypeLimited ||
+                !ReadTokenInt(limited, TokenElevation, out int elevated) || elevated != 0 ||
+                !ReadTokenInt(limited, TokenSessionId, out int linkedSession) || linkedSession != session)
+                return null;
+
+            using var desktopIdentity = new WindowsIdentity(desktop.DangerousGetHandle());
+            using var limitedIdentity = new WindowsIdentity(limited.DangerousGetHandle());
+            valid = desktopIdentity.User is { } desktopUser && desktopUser == limitedIdentity.User;
+            return valid ? limited : null;
+        }
+        finally
+        {
+            if (!valid)
+                limited.Dispose();
+        }
+    }
+
+    private static bool ReadTokenInt(SafeAccessTokenHandle token, int kind, out int value) =>
+        GetTokenInformation(token, kind, out value, sizeof(int), out _);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct StartupInfo
