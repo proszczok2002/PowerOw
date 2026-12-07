@@ -33,7 +33,7 @@ internal static class Dialogs
     internal static SettingsChoice? Settings(Form? owner, TextCatalog text, Preferences current, bool logon, bool protection,
         Func<Form, Task> checkUpdate)
     {
-        using var form = new Dialog(text["SettingsTitle"], current.Theme, new Size(575, 460))
+        using var form = new Dialog(text["SettingsTitle"], current.Theme, new Size(575, 490))
         {
             StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent,
             ShowInTaskbar = owner is null
@@ -44,6 +44,8 @@ internal static class Dialogs
             AutoSize = true, Checked = logon, Margin = new Padding(3, 12, 3, 3) };
         var guard = new SpokenCheckBox { Text = text["EnableProtection"], AccessibleName = text["EnableProtection"],
             AutoSize = true, Checked = protection };
+        var confirm = new SpokenCheckBox { Text = text["ConfirmStartupChanges"], AccessibleName = text["ConfirmStartupChanges"],
+            AutoSize = true, Checked = current.ConfirmStartupChanges };
         language.SelectedIndex = Array.IndexOf(TextCatalog.Codes, current.Language) + 1;
         themes.SelectedIndex = (int)current.Theme;
         form.Body.Controls.Add(new Label { Text = text["Language"], AutoSize = true }, 0, 0);
@@ -52,6 +54,7 @@ internal static class Dialogs
         form.Body.Controls.Add(themes, 0, 3);
         form.Body.Controls.Add(autoStart, 0, 4);
         form.Body.Controls.Add(guard, 0, 5);
+        form.Body.Controls.Add(confirm, 0, 6);
         var automatic = new SpokenCheckBox
         {
             Text = text["UpdatesAutomatic"], AccessibleName = text["UpdatesAutomatic"], AutoSize = true,
@@ -68,16 +71,16 @@ internal static class Dialogs
             try { await checkUpdate(form); }
             finally { if (!form.IsDisposed) checkNow.Enabled = true; }
         };
-        form.Body.Controls.Add(automatic, 0, 6);
-        form.Body.Controls.Add(new Label { Text = text["UpdateInterval"], AutoSize = true }, 0, 7);
-        form.Body.Controls.Add(interval, 0, 8);
-        form.Body.Controls.Add(checkNow, 0, 9);
+        form.Body.Controls.Add(automatic, 0, 7);
+        form.Body.Controls.Add(new Label { Text = text["UpdateInterval"], AutoSize = true }, 0, 8);
+        form.Body.Controls.Add(interval, 0, 9);
+        form.Body.Controls.Add(checkNow, 0, 10);
         themes.SelectedIndexChanged += (_, _) => form.SetTheme((ThemeMode)themes.SelectedIndex);
         form.Buttons(text, text["Ok"]);
         form.Shown += (_, _) => language.Focus();
         return form.ShowDialog(owner) == DialogResult.OK
             ? new SettingsChoice(new Preferences(language.SelectedIndex == 0 ? "auto" : TextCatalog.Codes[language.SelectedIndex - 1],
-                (ThemeMode)themes.SelectedIndex, automatic.Checked, Preferences.UpdateIntervals[interval.SelectedIndex]),
+                (ThemeMode)themes.SelectedIndex, automatic.Checked, Preferences.UpdateIntervals[interval.SelectedIndex], confirm.Checked),
                 autoStart.Checked, guard.Checked)
             : null;
     }
@@ -116,9 +119,13 @@ internal static class Dialogs
         return form.ShowDialog(owner) == DialogResult.OK ? (int)input.Value : null;
     }
 
-    internal static void ShowText(Form owner, TextCatalog text, ThemeMode theme, string title, string value)
+    internal static void ShowText(Form? owner, TextCatalog text, ThemeMode theme, string title, string value)
     {
-        using var form = new Dialog(title, theme, new Size(650, 420), resize: true);
+        using var form = new Dialog(title, theme, new Size(650, 420), resize: true)
+        {
+            StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent,
+            ShowInTaskbar = owner is null
+        };
         var details = ReadingBox(title, value);
         form.Body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         form.Body.Controls.Add(details, 0, 0);

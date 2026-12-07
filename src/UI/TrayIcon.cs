@@ -35,15 +35,19 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
 
     internal void SetText(string value, string menu)
     {
-        title = Trim(value, 127);
+        string nextTitle = Trim(value, 127);
         commands.AccessibleName = menu;
-        if (added)
+        if (!added)
         {
-            var data = Data(MessageAndIcon);
-            _ = ShellNotify(1, ref data);
-        }
-        else
+            title = nextTitle;
             Add();
+        }
+        else if (title != nextTitle)
+        {
+            title = nextTitle;
+            var data = Data(MessageAndIcon);
+            added = ShellNotify(1, ref data);
+        }
     }
 
     internal void EnsureAdded()

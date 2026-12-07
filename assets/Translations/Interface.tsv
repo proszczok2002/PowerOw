@@ -6,9 +6,13 @@ MenuView	&View	W&idok	&Ansicht	&Вид	&Pogled	&Affichage	&Ver	视图(&V)
 MenuHelp	&Help	P&omoc	&Hilfe	&Справка	Po&moć	A&ide	A&yuda	帮助(&H)
 Settings	&Settings…	&Ustawienia…	&Einstellungen…	&Настройки…	&Postavke…	&Paramètres…	&Configuración…	设置…
 SettingsTitle	PowerOw settings	Ustawienia PowerOw	PowerOw-Einstellungen	Настройки PowerOw	Postavke programa PowerOw	Paramètres de PowerOw	Configuración de PowerOw	PowerOw 设置
+ConfirmStartupChanges	Confirm changes to startup entries	Potwierdzaj zmiany w autostarcie	Änderungen an Autostarteinträgen bestätigen	Запрашивать подтверждение изменений автозапуска	Potvrđuj promjene unosa za automatsko pokretanje	Confirmer les modifications des entrées de démarrage	Confirmar los cambios en las entradas de inicio	更改启动项前要求确认
 WindowsSettings	Windows startup settings…	Ustawienia autostartu Windows…	Windows-Autostarteinstellungen…	Параметры автозагрузки Windows…	Postavke pokretanja u Windowsu…	Paramètres de démarrage de Windows…	Configuración de inicio de Windows…	Windows 启动设置…
 Exit	E&xit PowerOw	&Zakończ PowerOw	PowerOw be&enden	Вы&ход из PowerOw	&Zatvori PowerOw	&Quitter PowerOw	&Salir de PowerOw	退出 PowerOw
-Tray	PowerOw — Startup protection	PowerOw — Ochrona autostartu	PowerOw — Autostartschutz	PowerOw — Защита автозагрузки	PowerOw — Zaštita automatskog pokretanja	PowerOw — Protection du démarrage	PowerOw — Protección del inicio	PowerOw — 启动保护
+BackgroundStatus	Background functions	Funkcje w tle	Hintergrundfunktionen	Фоновые функции	Pozadinske funkcije	Fonctions en arrière-plan	Funciones en segundo plano	后台功能
+BackgroundCount	Active background functions: {0}	Aktywne funkcje w tle: {0}	Aktive Hintergrundfunktionen: {0}	Активные фоновые функции: {0}	Aktivne pozadinske funkcije: {0}	Fonctions actives en arrière-plan : {0}	Funciones activas en segundo plano: {0}	活动的后台功能：{0}
+BackgroundUnknown	Background status unavailable	Stan funkcji w tle niedostępny	Hintergrundstatus nicht verfügbar	Состояние фоновых функций недоступно	Stanje pozadinskih funkcija nije dostupno	État des fonctions en arrière-plan indisponible	Estado de las funciones en segundo plano no disponible	无法获取后台功能状态
+BackgroundProtection	Startup protection	Ochrona autostartu	Autostartschutz	Защита автозагрузки	Zaštita automatskog pokretanja	Protection du démarrage	Protección del inicio	启动保护
 TrayOpen	&Open PowerOw	&Otwórz PowerOw	PowerOw ö&ffnen	&Открыть PowerOw	&Otvori PowerOw	&Ouvrir PowerOw	&Abrir PowerOw	打开 PowerOw(&O)
 TrayMenu	PowerOw notification area menu	Menu PowerOw w zasobniku	PowerOw-Infobereichsmenü	Меню PowerOw в области уведомлений	Izbornik PowerOw u području obavijesti	Menu PowerOw de la zone de notification	Menú de PowerOw en el área de notificación	PowerOw 通知区域菜单
 EntryMenu	Startup entry menu	Menu wpisu autostartu	Menü des Autostarteintrags	Меню записи автозагрузки	Izbornik unosa za automatsko pokretanje	Menu de l’entrée de démarrage	Menú de la entrada de inicio	启动项菜单

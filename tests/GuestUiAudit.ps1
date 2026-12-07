@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory=$true)][ValidateSet('Setup','App','Tray','TrayAtLogon','SettingsOff','SettingsOn','PrepareUninstall','ObserveUninstall','VerifyUninstall',
         'UpdatePaused','UpdateBackground','UpdateRetry','UpdateFromTray','VerifyUpdate','UpdateUiLocal','UpdateResult','Support','Notifications','StartupSources','VerifyStartupHistory',
-        'NotificationsPaused','StartupManagement')][string]$Stage,
+        'NotificationsPaused','StartupManagement','DesktopOptions')][string]$Stage,
     [switch]$ExistingProtectionRule,
     [switch]$UseDefault,
     [switch]$AttachedSetup,
@@ -414,7 +414,7 @@ function Test-UpdateResult {
     Write-Result 'Open PowerOw dismissed the notes and opened the installed version in the same process.'
 }
 function Find-TrayIcon {
-    for ($i=0; $i -lt 16 -and $elementType::FocusedElement.Current.Name -notmatch 'PowerOw.*Ochrona autostartu'; $i++) {
+    for ($i=0; $i -lt 16 -and $elementType::FocusedElement.Current.Name -notmatch '^PowerOw — '; $i++) {
         if ($elementType::FocusedElement.Current.Name -match 'hidden icons') {
             Press '{ENTER}'
         } elseif ($i % 3 -eq 1) {
@@ -423,7 +423,7 @@ function Find-TrayIcon {
             Press '{RIGHT}'
         }
     }
-    Expect-Focus 'PowerOw.*Ochrona autostartu'
+    Expect-Focus '^PowerOw — '
 }
 
 function Verify-StartupHistory([string[]]$expected) {
@@ -634,7 +634,7 @@ try {
             NativeKey @(0x5D)
             Expect-NewSpeech $before "'Otwórz PowerOw'"
             Write-Result 'First tray command spoken immediately after the context-menu key.'
-            foreach ($commandName in "'Odśwież'","'Ustawienia","'Sprawdź aktualizacje'","'(Wstrzymaj|Wznów) ochronę'","'Zakończ PowerOw'") {
+            foreach ($commandName in "'Odśwież'","'Ustawienia","'Sprawdź aktualizacje'","'(Wstrzymaj|Wznów) ochronę'","'Funkcje w tle'","'Zakończ PowerOw'") {
                 $before = @(Get-Content -LiteralPath $speech).Count
                 Press '{DOWN}'
                 Expect-NewSpeech $before $commandName
@@ -670,6 +670,105 @@ try {
             Press '{ENTER}'
             $null = Wait-For { Window-With '^PowerOw v[0-9]' } 'window reopened directly from tray'
             Write-Result 'Keyboard invoked tray menu, focus immediately reached first item, Escape returned, Enter reopened app.'
+        }
+        'DesktopOptions' {
+            $fixture = 'PowerOw Desktop Options Probe'
+            $preferencePath = Join-Path $env:LOCALAPPDATA 'PowerOw\interface.json'
+            $confirmLabel = '^Potwierdzaj zmiany w autostarcie$'
+            $choose = {
+                param([bool]$guard, [bool]$confirm, [bool]$automatic)
+                NativeKey @(0x11,0xBC)
+                $null = Expect-Focus '^Język interfejsu$'
+                Set-Checkbox (Tab-To '^Pilnuj wpisów autostartu$') $guard
+                Set-Checkbox (Tab-To $confirmLabel) $confirm
+                Set-Checkbox (Tab-To '^Sprawdzaj aktualizacje automatycznie$') $automatic
+                Press '{ENTER}'
+                $null = Wait-For { -not (Window-With '^Ustawienia PowerOw$') } 'settings closed'
+                $null = Wait-For {
+                    if (!(Test-Path -LiteralPath $preferencePath)) { return $false }
+                    $stored = Get-Content -LiteralPath $preferencePath -Raw | ConvertFrom-Json
+                    $stored.ConfirmStartupChanges -eq $confirm -and $stored.AutomaticUpdates -eq $automatic
+                } 'chosen preferences written'
+                $null = Wait-For {
+                    $view = Window-With '^PowerOw v[0-9]'
+                    if ($view) {
+                        $refresh = Find-In $view 'Odśwież'
+                        $refresh -and $refresh.Current.IsEnabled
+                    }
+                } 'main window ready after saving'
+            }
+            $focusTestEntry = {
+                Press '^f'
+                $null = Expect-Focus '^Szukaj wpisów autostartu$'
+                Press $fixture
+                Press '{TAB}'
+                Press '{HOME}'
+                $null = Expect-Focus ([regex]::Escape($fixture))
+            }
+            $checkTray = {
+                param([int]$count)
+                Press '%{F4}'
+                $null = Wait-For { -not (Window-With '^PowerOw v[0-9]') } 'main window hidden'
+                NativeKey @(0x5B,0x42)
+                $icon = Find-TrayIcon
+                if ($icon.Current.Name -notmatch "Aktywne funkcje w tle: $count(?:\.|$)") {
+                    throw "Expected $count active background functions, read $($icon.Current.Name)."
+                }
+                Wait-Speech "Aktywne funkcje w tle: $count"
+                Write-Result "Keyboard and NVDA found $count active background functions."
+            }
+            try {
+                Open-Application
+                NativeKey @(0x11,0xBC)
+                $before = @(Get-Content -LiteralPath $speech).Count
+                $confirm = Tab-To $confirmLabel
+                if ($confirm.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne 'On') {
+                    throw 'Confirmation should default to checked.'
+                }
+                Expect-NewSpeech $before 'Potwierdzaj zmiany w autostarcie'
+                Press '{ESC}'
+                Put-Fixture
+                Press '{F5}'
+                Start-Sleep -Seconds 2
+                & $focusTestEntry
+                Press '^d'
+                $null = Expect-Focus '^(No|Nie)$'
+                Press '{ENTER}'
+                if (!(Has-Fixture)) { throw 'Canceling the default confirmation changed the registry.' }
+                & $choose $true $false $true
+                & $focusTestEntry
+                Press '^d'
+                $null = Wait-For { -not (Has-Fixture) } 'entry disabled without a confirmation'
+                $null = Expect-Focus 'Desktop Options Probe.*Wyłączony'
+                Press '^e'
+                $null = Wait-For { Has-Fixture } 'entry restored without a confirmation'
+                $null = Expect-Focus 'Desktop Options Probe.*Włączony w Windows'
+                Write-Result 'Default confirmation prevented a change. Opting out applied and restored the real registry entry.'
+
+                & $checkTray 2
+                NativeKey @(0x5D)
+                $null = Expect-Focus '^Otwórz PowerOw$'
+                1..5 | ForEach-Object { Press '{DOWN}' }
+                Wait-Speech 'Funkcje w tle'
+                Press '{ENTER}'
+                $details = Expect-Focus '^Funkcje w tle$'
+                $status = Text-Value $details
+                if ($status -notmatch 'Ochrona włączona' -or $status -notmatch 'sprawdza aktualizacje w tle co \d+ min') {
+                    throw 'The tray details did not report both active functions.'
+                }
+                Press '{ESC}'
+                Open-Application
+                & $choose $true $true $false
+                & $checkTray 1
+                Open-Application
+                & $choose $false $true $true
+                & $checkTray 0
+                Open-Application
+                & $choose $true $true $true
+            }
+            finally {
+                if (Has-Fixture) { Remove-ItemProperty -LiteralPath $registry -Name $fixture }
+            }
         }
         'UpdatePaused' {
             $checks = Update-Fixture 'checks.log'

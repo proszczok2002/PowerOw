@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Principal;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using PowerOw;
@@ -27,6 +28,7 @@ internal static partial class Checks
             }
             Translations();
             CatalogAndInterface();
+            CheckDesktopOptions();
             CheckUpdateBehavior();
             CheckStartupDiscovery();
             CheckStartupApprovalFlags();
@@ -39,6 +41,41 @@ internal static partial class Checks
         {
             Console.Error.WriteLine(error);
             return 1;
+        }
+    }
+
+    private static void CheckDesktopOptions()
+    {
+        var old = JsonSerializer.Deserialize<Preferences>("""{"Language":"pl","Theme":0,"AutomaticUpdates":false}""")!;
+        Require(old.ConfirmStartupChanges && !old.AutomaticUpdates, "Existing preferences default to confirmation");
+        var changed = JsonSerializer.Deserialize<Preferences>(JsonSerializer.Serialize(old with { ConfirmStartupChanges = false }))!;
+        Require(!changed.ConfirmStartupChanges && changed.Language == "pl", "The confirmation opt-out round-trips");
+
+        var entry = new StartupEntry(new EntryId(StartupKind.Registry, StartupScope.User, "test", "Program"),
+            "Program", "Run", "", null, EntryState.Active, EntryActions.Disable, "1");
+        ViewEntry program = new(entry, null, true, true);
+        ViewEntry service = program with { Entry = entry with { Id = entry.Id with { Kind = StartupKind.Service } } };
+        foreach (var action in new[] { Change.Disable, Change.DisableAndGuard, Change.Remove, Change.RemoveAndGuard, Change.Restore })
+            Require(MainForm.NeedsConfirmation(action, [program], true) && !MainForm.NeedsConfirmation(action, [program], false), action.ToString());
+        Require(!MainForm.NeedsConfirmation(Change.Enable, [program], true), "Keep immediate enable for ordinary Windows entries");
+        Require(MainForm.NeedsConfirmation(Change.Enable, [service], true) && !MainForm.NeedsConfirmation(Change.Enable, [service], false),
+            "Enabling services follows the confirmation setting");
+        Require(MainForm.NeedsConfirmation(Change.ForgetBackup, [program], false), "Deleting the saved copy still asks for confirmation");
+
+        foreach (string language in TextCatalog.Codes)
+        {
+            var text = new TextCatalog(language);
+            string both = DesktopSession.BackgroundSummary(text, paused: false, automaticUpdates: true);
+            string protection = DesktopSession.BackgroundSummary(text, paused: false, automaticUpdates: false);
+            string paused = DesktopSession.BackgroundSummary(text, paused: true, automaticUpdates: true);
+            string unknown = DesktopSession.BackgroundSummary(text, paused: null, automaticUpdates: true);
+            Require(both.Length <= 127 && both.Contains(text.Format("BackgroundCount", 2)) &&
+                both.Contains(text["BackgroundProtection"]) && both.Contains(text["BackgroundUpdateCheck"]), $"{language}: both tray features fit");
+            Require(protection.Contains(text.Format("BackgroundCount", 1)) && protection.Contains(text["BackgroundProtection"]) &&
+                !protection.Contains(text["BackgroundUpdateCheck"]), $"{language}: only protection active");
+            Require(paused.Contains(text.Format("BackgroundCount", 0)) && !paused.Contains(text["BackgroundUpdateCheck"]),
+                $"{language}: checks on window open are not background functions");
+            Require(unknown.Contains(text["BackgroundUnknown"]), $"{language}: unknown protection state is explicit");
         }
     }
 

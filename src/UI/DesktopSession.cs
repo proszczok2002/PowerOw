@@ -10,10 +10,12 @@ internal sealed class DesktopSession : ApplicationContext
     private readonly RegisteredWaitHandle activation;
     private readonly RegisteredWaitHandle updateCompletion;
     private readonly SynchronizationContext dispatcher;
+    private Preferences preferences;
     private TextCatalog text;
     private StartupDiscovery? discovery;
     private int nextScan;
-    private bool paused;
+    private int pauseChanges;
+    private bool? paused;
     private bool allowClose;
     private bool ticking;
     private bool showingUpdate;
@@ -22,6 +24,7 @@ internal sealed class DesktopSession : ApplicationContext
         EventWaitHandle updatedEvent)
     {
         this.engine = engine;
+        this.preferences = preferences;
         text = new TextCatalog(preferences.Language);
         window = new MainForm(engine, preferences);
         update = new UpdateSession(window, preferences, Updates.Public, (title, message) => tray?.Notify(title, message));
@@ -43,17 +46,18 @@ internal sealed class DesktopSession : ApplicationContext
         };
         window.FormClosed += (_, _) => ExitThread();
         tray = new TrayIcon { Open = () => ShowWindow(refresh: true), Menu = TrayMenu };
-        tray.SetText(text["Tray"], text["TrayMenu"]);
+        RefreshTrayText();
         window.PreferencesChanged += chosen =>
         {
+            this.preferences = chosen;
             text = new TextCatalog(chosen.Language);
-            tray.SetText(text["Tray"], text["TrayMenu"]);
             update.Configure(chosen);
+            RefreshTrayText();
         };
         window.PauseChanged += () =>
         {
-            paused = window.Paused;
-            update.ProtectionChanged(!paused);
+            pauseChanges++;
+            SetProtectionState(window.KnownPauseState);
         };
         timer = new System.Windows.Forms.Timer { Interval = 5000 };
         timer.Tick += async (_, _) => await Tick();
@@ -86,9 +90,52 @@ internal sealed class DesktopSession : ApplicationContext
             if (window.ReadyForUpdate)
                 _ = update.CheckNow(window.Visible ? window : null);
         }),
-        (text[paused ? "Resume" : "Pause"], () => { ShowWindow(); _ = window.TogglePause(); }),
+        (text[paused == true ? "Resume" : "Pause"], () => { ShowWindow(); _ = window.TogglePause(); }),
+        (text["BackgroundStatus"], ShowBackgroundStatus),
         (text["Exit"], ExitThread)
     ];
+
+    private void SetProtectionState(bool? value)
+    {
+        paused = value;
+        update.ProtectionChanged(paused == false);
+        RefreshTrayText();
+    }
+
+    private void RefreshTrayText() =>
+        tray?.SetText(BackgroundSummary(text, paused, preferences.AutomaticUpdates), text["TrayMenu"]);
+
+    internal static string BackgroundSummary(TextCatalog text, bool? paused, bool automaticUpdates)
+    {
+        if (paused is null)
+            return $"PowerOw — {text["BackgroundUnknown"]}";
+        if (paused.Value)
+            return $"PowerOw — {text.Format("BackgroundCount", 0)}";
+        string protection = text["BackgroundProtection"];
+        return automaticUpdates
+            ? $"PowerOw — {text.Format("BackgroundCount", 2)}. {protection}, {text["BackgroundUpdateCheck"]}"
+            : $"PowerOw — {text.Format("BackgroundCount", 1)}. {protection}";
+    }
+
+    private void ShowBackgroundStatus()
+    {
+        var lines = new List<string>
+        {
+            BackgroundSummary(text, paused, preferences.AutomaticUpdates),
+            ""
+        };
+        if (paused is bool protectionPaused)
+            lines.Add(text[protectionPaused ? "ProtectionPaused" : "ProtectionOn"]);
+        if (engine.Scope == StartupScope.Machine)
+            lines.Add(text[Maintenance.GuardRunning() ? "ServiceRunning" : "ServiceStopped"]);
+        if (!preferences.AutomaticUpdates)
+            lines.Add(text["BackgroundUpdatesOff"]);
+        else if (paused is bool checkOnOpen)
+            lines.Add(checkOnOpen ? text["BackgroundUpdatesOnOpen"] :
+                text.Format("BackgroundUpdatesActive", preferences.UpdateIntervalMinutes));
+        Dialogs.ShowText(window.Visible ? window : null, text, window.Theme, text["BackgroundStatus"],
+            string.Join(Environment.NewLine, lines));
+    }
 
     private void ShowWindow(bool refresh = false)
     {
@@ -114,6 +161,7 @@ internal sealed class DesktopSession : ApplicationContext
             return;
         ticking = true;
         bool scan = nextScan++ % 4 == 0;
+        int observedPauseChanges = pauseChanges;
         try
         {
             tray?.EnsureAdded();
@@ -147,12 +195,10 @@ internal sealed class DesktopSession : ApplicationContext
             });
             if (allowClose)
                 return;
-            if (result.guardPaused is bool value)
-            {
-                paused = value;
-                update.ProtectionChanged(!paused);
+            if (observedPauseChanges == pauseChanges)
+                SetProtectionState(result.guardPaused);
+            if (paused.HasValue)
                 _ = update.Tick();
-            }
             var notices = new List<string>(2);
             if (result.added.Count == 1)
                 notices.Add(text.Format("NewSingleNotice", result.added[0].Name));

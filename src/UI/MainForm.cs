@@ -48,7 +48,8 @@ internal sealed class MainForm : Form
     internal event Action? PauseChanged;
     internal event Action? ExitRequested;
     internal event Func<Form, Task>? CheckUpdateRequested;
-    internal bool Paused => inventory?.State.Paused ?? false;
+    internal bool? KnownPauseState => inventory is { StateProblem: null } current ? current.State.Paused : null;
+    private bool Paused => inventory?.State.Paused ?? false;
     internal ThemeMode Theme => preferences.Theme;
     internal bool ReadyForUpdate => !busy && !Application.OpenForms.Cast<Form>().Any(form => form != this && form.Visible && form.Modal);
 
@@ -529,17 +530,8 @@ internal sealed class MainForm : Form
                 return;
             seconds = delay;
         }
-        else
-        {
-            bool confirm = action switch
-            {
-                Change.Enable => selected.Any(row => row.Entry.Id.Kind == StartupKind.Service),
-                Change.DisableInWindows or Change.StopGuarding => false,
-                _ => true
-            };
-            if (confirm && !Confirm(action, selected))
-                return;
-        }
+        else if (NeedsConfirmation(action, selected, preferences.ConfirmStartupChanges) && !Confirm(action, selected))
+            return;
         SetBusy(true);
         var failures = new List<string>();
         try
@@ -572,6 +564,14 @@ internal sealed class MainForm : Form
                 entries.Focus();
         }
     }
+
+    internal static bool NeedsConfirmation(Change action, ViewEntry[] selected, bool confirmChanges) => action switch
+    {
+        Change.ForgetBackup => true,
+        Change.DisableInWindows or Change.StopGuarding or Change.Delay => false,
+        Change.Enable => confirmChanges && selected.Any(row => row.Entry.Id.Kind == StartupKind.Service),
+        _ => confirmChanges
+    };
 
     private bool Confirm(Change action, ViewEntry[] selected)
     {
