@@ -1,10 +1,16 @@
 # Audyt PowerOw
 
-## Zmiana przygotowana do kolejnego wydania
+## Wydanie 1.09 (v1.0.9)
+
+Na Windows 11 x64 z aktywnym Defenderem zweryfikowano instalator z końcowego wydania i uruchomiono go ścieżką aktualizacji z roboczej kompilacji 1.08. Zaakceptowano rzeczywisty monit administratora. Instalacja zakończyła się kodem 0, a suma zainstalowanej biblioteki odpowiadała dokładnie kompilacji wydania. Usługa ochrony działała po instalacji.
+
+NVDA odczytał nazwę, rolę i oba stany pola **Potwierdzaj zmiany w autostarcie**. Przy domyślnej opcji odmówiono wyłączenia próbnego wpisu rejestru. Po odznaczeniu opcji wpis wyłączono i przywrócono z klawiatury bez dodatkowego pytania. Zapis ustawienia sprawdzono w preferencjach konta oraz w następnym otwarciu okna.
+
+Po przełączeniu ochrony i automatycznego sprawdzania aktualizacji NVDA odczytał na ikonie 2, 1 i 0 aktywnych funkcji. Polecenie **Funkcje w tle** otworzyło szczegóły w polu tylko do odczytu. Eksplorator użył stałej nazwy ikony i aktualnego opisu. Windows 11 w mowie powtórzył nazwę PowerOw, a licznik i lista odpowiadały bieżącemu stanowi. [Struktura opisu ikony Windows](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyicondataw)
 
 Tuż po publikacji 1.08 zwykłe żądanie o manifest najnowszego wydania dostało z pamięci podręcznej przekierowanie do 1.07. Stary aktualizator potraktował ten manifest jako potwierdzenie bieżącej wersji. To samo żądanie po dodaniu `Cache-Control: no-cache` i `Pragma: no-cache` wskazało 1.08. Późniejsze zwykłe żądanie także zwróciło 1.08. [Adres najnowszego pliku w GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) [Rewalidacja cache w HTTP](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.1.4)
 
-Kod na `main` żąda rewalidacji pierwszego, zmiennego adresu manifestu. Pobieranie plików oznaczonych numerem wydania nadal korzysta ze zwykłego cache, a zapasowe API zachowuje dotychczasowe limity. Test odtwarza stare przekierowanie i potwierdza wykrycie nowej wersji bez wywołania API. Pełny przebieg zaliczył 3903 kontrole. Wydany instalator 1.08 odpowiada kodowi z tagu `v1.0.8`.
+1.09 żąda rewalidacji pierwszego, zmiennego adresu manifestu. Pobieranie plików oznaczonych numerem wydania korzysta ze zwykłego cache, a zapasowe API zachowuje dotychczasowe limity. Test odtwarza stare przekierowanie i potwierdza wykrycie nowej wersji bez wywołania API. Pełny przebieg zaliczył 4081 kontroli, w tym 225 kluczy w ośmiu językach i 24 kombinacje języka i motywu.
 
 ## Wydanie 1.08 (v1.0.8)
 
