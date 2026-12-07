@@ -6,12 +6,14 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
 {
     private const int Callback = 0x8000 + 18;
     private const int Select = 0x0400, KeySelect = 0x0401, ContextMenu = 0x007B;
-    private const uint MessageAndIcon = 1 | 2 | 4 | 0x20 | 0x80;
+    private const uint TipAndGuid = 4 | 0x20 | 0x80;
+    private const uint MessageAndIcon = 1 | 2 | TipAndGuid;
+    private const string Name = "PowerOw";
     private static readonly Guid Id = new("F33FD84F-EC00-4A4D-BF1D-B56890B2E48A");
     private readonly Icon icon;
     private readonly AnnouncedMenu commands = new();
     private readonly int taskbarCreated = RegisterWindowMessage("TaskbarCreated");
-    private string title = "PowerOw";
+    private string title = Name;
     private bool added;
 
     internal Action? Open { get; set; }
@@ -36,18 +38,13 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
     internal void SetText(string value, string menu)
     {
         string nextTitle = Trim(value, 127);
+        bool changed = title != nextTitle;
+        title = nextTitle;
         commands.AccessibleName = menu;
         if (!added)
-        {
-            title = nextTitle;
             Add();
-        }
-        else if (title != nextTitle)
-        {
-            title = nextTitle;
-            var data = Data(MessageAndIcon);
-            added = ShellNotify(1, ref data);
-        }
+        else if (changed)
+            ModifyTip();
     }
 
     internal void EnsureAdded()
@@ -71,12 +68,22 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
     private void Add()
     {
         var data = Data(MessageAndIcon);
+        // Explorer can keep the first tooltip as the icon name and append subsequent tooltips to it.
+        data.Tip = Name;
         added = ShellNotify(0, ref data);
         if (added)
         {
             data.Version = 4;
             _ = ShellNotify(4, ref data);
+            if (title != Name)
+                ModifyTip();
         }
+    }
+
+    private void ModifyTip()
+    {
+        var data = Data(TipAndGuid);
+        added = ShellNotify(1, ref data);
     }
 
     protected override void WndProc(ref Message message)

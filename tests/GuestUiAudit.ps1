@@ -414,7 +414,7 @@ function Test-UpdateResult {
     Write-Result 'Open PowerOw dismissed the notes and opened the installed version in the same process.'
 }
 function Find-TrayIcon {
-    for ($i=0; $i -lt 16 -and $elementType::FocusedElement.Current.Name -notmatch '^PowerOw — '; $i++) {
+    for ($i=0; $i -lt 16 -and $elementType::FocusedElement.Current.Name -notmatch '^PowerOw(?: |$)'; $i++) {
         if ($elementType::FocusedElement.Current.Name -match 'hidden icons') {
             Press '{ENTER}'
         } elseif ($i % 3 -eq 1) {
@@ -423,7 +423,7 @@ function Find-TrayIcon {
             Press '{RIGHT}'
         }
     }
-    Expect-Focus '^PowerOw — '
+    Expect-Focus '^PowerOw(?: |$)'
 }
 
 function Verify-StartupHistory([string[]]$expected) {
@@ -711,7 +711,9 @@ try {
                 $null = Wait-For { -not (Window-With '^PowerOw v[0-9]') } 'main window hidden'
                 NativeKey @(0x5B,0x42)
                 $icon = Find-TrayIcon
-                if ($icon.Current.Name -notmatch "Aktywne funkcje w tle: $count(?:\.|$)") {
+                $states = [regex]::Matches($icon.Current.Name, 'Aktywne funkcje w tle: (\d)')
+                if ($states.Count -ne 1 -or $states[0].Groups[1].Value -ne [string]$count -or
+                    $icon.Current.Name.Contains('Stan funkcji w tle niedostępny')) {
                     throw "Expected $count active background functions, read $($icon.Current.Name)."
                 }
                 Wait-Speech "Aktywne funkcje w tle: $count"
@@ -746,10 +748,11 @@ try {
                 Write-Result 'Default confirmation prevented a change. Opting out applied and restored the real registry entry.'
 
                 & $checkTray 2
+                $before = @(Get-Content -LiteralPath $speech).Count
                 NativeKey @(0x5D)
-                $null = Expect-Focus '^Otwórz PowerOw$'
-                1..5 | ForEach-Object { Press '{DOWN}' }
-                Wait-Speech 'Funkcje w tle'
+                Expect-NewSpeech $before "'Otwórz PowerOw'"
+                for ($i=0; $i -lt 6 -and -not (Current-Speech 'Funkcje w tle'); $i++) { Press '{DOWN}' }
+                if (-not (Current-Speech 'Funkcje w tle')) { throw 'NVDA did not find the background status command.' }
                 Press '{ENTER}'
                 $details = Expect-Focus '^Funkcje w tle$'
                 $status = Text-Value $details
