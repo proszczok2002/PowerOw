@@ -48,6 +48,7 @@ internal sealed class MainForm : Form
     internal event Action? PauseChanged;
     internal event Action? ExitRequested;
     internal event Func<Form, Task>? CheckUpdateRequested;
+    internal event Func<bool, bool>? WindowShortcutRequested;
     internal bool? KnownPauseState => inventory is { StateProblem: null } current ? current.State.Paused : null;
     private bool Paused => inventory?.State.Paused ?? false;
     internal ThemeMode Theme => preferences.Theme;
@@ -619,11 +620,22 @@ internal sealed class MainForm : Form
         if (!ReadyForUpdate)
             return;
         SetBusy(true);
+        bool releaseShortcutOnFailure = false;
         try
         {
             var (logon, paused) = await Task.Run(() => (Tasks.LogonEnabled(), engine.ReadPaused()));
             if (Dialogs.Settings(Visible ? this : null, text, preferences, logon, !paused, CheckUpdate) is not { } chosen)
                 return;
+            if (chosen.Appearance.ToggleWindowShortcut && !preferences.ToggleWindowShortcut)
+            {
+                releaseShortcutOnFailure = WindowShortcutRequested?.Invoke(true) == true;
+                if (!releaseShortcutOnFailure)
+                {
+                    MessageBox.Show(Visible ? this : null, text["WindowShortcutUnavailable"], text["SettingsTitle"],
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    chosen = chosen with { Appearance = chosen.Appearance with { ToggleWindowShortcut = false } };
+                }
+            }
             await Task.Run(() =>
             {
                 if (chosen.Logon != logon)
@@ -645,6 +657,9 @@ internal sealed class MainForm : Form
                 }
             });
             preferences = chosen.Appearance;
+            releaseShortcutOnFailure = false;
+            if (!preferences.ToggleWindowShortcut)
+                WindowShortcutRequested?.Invoke(false);
             text = new TextCatalog(preferences.Language);
             Appearance.SetNative(preferences.Theme);
             Localize();
@@ -653,7 +668,12 @@ internal sealed class MainForm : Form
             PauseChanged?.Invoke();
         }
         catch (Exception error) when (Faults.Expected(error)) { ShowProblem(error); }
-        finally { SetBusy(false); }
+        finally
+        {
+            if (releaseShortcutOnFailure)
+                WindowShortcutRequested?.Invoke(false);
+            SetBusy(false);
+        }
     }
 
     private void ShowHistory()

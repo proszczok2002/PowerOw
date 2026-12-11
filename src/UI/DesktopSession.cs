@@ -45,8 +45,11 @@ internal sealed class DesktopSession : ApplicationContext
             }
         };
         window.FormClosed += (_, _) => ExitThread();
-        tray = new TrayIcon { Open = () => ShowWindow(refresh: true), Menu = TrayMenu };
+        tray = new TrayIcon { Open = () => ShowWindow(refresh: true), ToggleWindow = ToggleWindow, Menu = TrayMenu };
         RefreshTrayText();
+        window.WindowShortcutRequested += tray.SetWindowShortcut;
+        if (preferences.ToggleWindowShortcut && !tray.SetWindowShortcut(true))
+            tray.Notify("PowerOw", text["WindowShortcutUnavailable"]);
         window.PreferencesChanged += chosen =>
         {
             this.preferences = chosen;
@@ -155,6 +158,16 @@ internal sealed class DesktopSession : ApplicationContext
             _ = window.RefreshAsync(announce: false);
     }
 
+    private void ToggleWindow()
+    {
+        if (allowClose || window.IsDisposed || showingUpdate || !window.ReadyForUpdate)
+            return;
+        if (window.Visible && window.WindowState != FormWindowState.Minimized)
+            window.Hide();
+        else
+            ShowWindow();
+    }
+
     private async Task Tick()
     {
         if (ticking || allowClose)
@@ -242,6 +255,8 @@ internal sealed class DesktopSession : ApplicationContext
     {
         if (disposing)
         {
+            if (!allowClose)
+                tray?.Dispose();
             timer?.Dispose();
             update.Dispose();
             window.Dispose();

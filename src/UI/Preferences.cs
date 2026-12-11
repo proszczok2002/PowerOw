@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace PowerOw;
 
 internal sealed record Preferences(string Language = "auto", ThemeMode Theme = ThemeMode.System,
-    bool AutomaticUpdates = true, int UpdateIntervalMinutes = 15, bool ConfirmStartupChanges = true)
+    bool AutomaticUpdates = true, int UpdateIntervalMinutes = 15, bool ConfirmStartupChanges = true,
+    bool ToggleWindowShortcut = false)
 {
     internal static readonly int[] UpdateIntervals = [5, 15, 30, 60, 120, 360, 1440];
     internal static Preferences Load(bool user = true)

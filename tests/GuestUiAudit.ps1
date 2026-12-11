@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory=$true)][ValidateSet('Setup','App','Tray','TrayAtLogon','SettingsOff','SettingsOn','PrepareUninstall','ObserveUninstall','VerifyUninstall',
         'UpdatePaused','UpdateBackground','UpdateRetry','UpdateFromTray','VerifyUpdate','UpdateUiLocal','UpdateResult','Support','Notifications','StartupSources','VerifyStartupHistory',
-        'NotificationsPaused','StartupManagement','DesktopOptions')][string]$Stage,
+        'NotificationsPaused','StartupManagement','DesktopOptions','WindowShortcut')][string]$Stage,
     [switch]$ExistingProtectionRule,
     [switch]$UseDefault,
     [switch]$AttachedSetup,
@@ -45,6 +45,10 @@ public static class AuditInput {
     public static extern IntPtr GetFocus();
     [DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]
+    public static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+    [DllImport("user32.dll")]
+    public static extern bool UnregisterHotKey(IntPtr window, int id);
     private static uint Extended(byte key) { return (key >= 0x21 && key <= 0x2E) || key == 0x5B || key == 0x5D ? 1u : 0u; }
     public static void Down(byte key) { keybd_event(key, 0, Extended(key), UIntPtr.Zero); }
     public static void Up(byte key) { keybd_event(key, 0, Extended(key) | 2, UIntPtr.Zero); }
@@ -772,6 +776,77 @@ try {
             finally {
                 if (Has-Fixture) { Remove-ItemProperty -LiteralPath $registry -Name $fixture }
             }
+        }
+        'WindowShortcut' {
+            $label = 'Pokazuj lub ukrywaj okno PowerOw skrótem Ctrl+Shift+F9'
+            $toggle = @(0x11,0x10,0x78)
+            $mainTitle = '^PowerOw v[0-9]'
+            $openPreference = {
+                NativeKey @(0x11,0xBC)
+                $null = Expect-Focus '^Język interfejsu$'
+                Tab-To ('^' + [regex]::Escape($label) + '$')
+            }
+            Open-Application
+            $before = @(Get-Content -LiteralPath $speech).Count
+            $option = & $openPreference
+            if ($option.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne 'Off') {
+                throw 'The global shortcut must default to off.'
+            }
+            Expect-NewSpeech $before ([regex]::Escape($label))
+            Press '{ESC}'
+            Press '%{F4}'
+            $null = Open-ExplorerInForeground
+            NativeKey $toggle
+            if (Window-With $mainTitle) { throw 'The disabled shortcut opened the application.' }
+
+            if (![AuditInput]::RegisterHotKey([IntPtr]::Zero, 37, 0x4006, 0x78)) { throw 'Could not reserve the test shortcut.' }
+            try {
+                Open-Application
+                Set-Checkbox (& $openPreference) $true
+                Press '{ENTER}'
+                Wait-Speech 'Nie udało się włączyć Ctrl+Shift+F9'
+                Press '{ENTER}'
+            }
+            finally { $null = [AuditInput]::UnregisterHotKey([IntPtr]::Zero, 37) }
+            Write-Result 'NVDA read the warning for a shortcut already held by another process.'
+
+            $option = & $openPreference
+            if ($option.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne 'Off') {
+                throw 'A conflicting shortcut was saved as enabled.'
+            }
+            Set-Checkbox $option $true
+            Press '{ENTER}'
+            $pref = Join-Path $env:LOCALAPPDATA 'PowerOw\interface.json'
+            $null = Wait-For { (Get-Content -LiteralPath $pref -Raw | ConvertFrom-Json).ToggleWindowShortcut } 'shortcut preference saved'
+            Start-Sleep -Seconds 2
+            $main = Wait-For { Window-With $mainTitle } 'PowerOw before the shortcut'
+            $processId = $main.Current.ProcessId
+            NativeKey $toggle
+            $null = Wait-For { -not (Window-With $mainTitle) } 'shortcut hid PowerOw'
+            $null = Open-ExplorerInForeground
+            NativeKey $toggle
+            $null = Wait-For { $elementType::FocusedElement.Current.ProcessId -eq $processId } 'shortcut reopened and focused the same PowerOw process'
+
+            $main = Wait-For { Window-With $mainTitle } 'PowerOw before minimize'
+            $view = $main.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern)
+            $view.SetWindowVisualState([Windows.Automation.WindowVisualState]::Minimized)
+            NativeKey $toggle
+            $null = Wait-For {
+                $view.Current.WindowVisualState -eq 'Normal' -and $elementType::FocusedElement.Current.ProcessId -eq $processId
+            } 'shortcut restored the minimized window'
+            Write-Result 'The global shortcut hid, reopened and restored the existing window.'
+
+            Restart-Tray
+            $null = Open-ExplorerInForeground
+            NativeKey $toggle
+            $null = Wait-For { Window-With $mainTitle } 'shortcut restored at tray startup'
+            Start-Sleep -Seconds 2
+            Set-Checkbox (& $openPreference) $false
+            Press '{ENTER}'
+            $null = Wait-For { -not (Get-Content -LiteralPath $pref -Raw | ConvertFrom-Json).ToggleWindowShortcut } 'shortcut preference disabled'
+            if (![AuditInput]::RegisterHotKey([IntPtr]::Zero, 37, 0x4006, 0x78)) { throw 'Disabling the setting did not free the shortcut.' }
+            $null = [AuditInput]::UnregisterHotKey([IntPtr]::Zero, 37)
+            Write-Result 'The shortcut persisted across tray startup and was released when disabled.'
         }
         'UpdatePaused' {
             $checks = Update-Fixture 'checks.log'

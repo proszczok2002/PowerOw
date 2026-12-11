@@ -50,6 +50,9 @@ internal static partial class Checks
         Require(old.ConfirmStartupChanges && !old.AutomaticUpdates, "Existing preferences default to confirmation");
         var changed = JsonSerializer.Deserialize<Preferences>(JsonSerializer.Serialize(old with { ConfirmStartupChanges = false }))!;
         Require(!changed.ConfirmStartupChanges && changed.Language == "pl", "The confirmation opt-out round-trips");
+        Require(!old.ToggleWindowShortcut, "Existing preferences leave the global shortcut disabled");
+        var shortcut = JsonSerializer.Deserialize<Preferences>(JsonSerializer.Serialize(old with { ToggleWindowShortcut = true }))!;
+        Require(shortcut.ToggleWindowShortcut && shortcut.ConfirmStartupChanges, "The shortcut opt-in round-trips");
 
         var entry = new StartupEntry(new EntryId(StartupKind.Registry, StartupScope.User, "test", "Program"),
             "Program", "Run", "", null, EntryState.Active, EntryActions.Disable, "1");

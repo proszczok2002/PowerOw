@@ -5,6 +5,8 @@ namespace PowerOw;
 internal sealed class TrayIcon : NativeWindow, IDisposable
 {
     private const int Callback = 0x8000 + 18;
+    private const int HotkeyMessage = 0x0312, WindowShortcutId = 1;
+    private const uint ShortcutModifiers = 0x0002 | 0x0004 | 0x4000; // Ctrl, Shift, no key repeat.
     private const int Select = 0x0400, KeySelect = 0x0401, ContextMenu = 0x007B;
     private const uint TipAndGuid = 4 | 0x20 | 0x80;
     private const uint MessageAndIcon = 1 | 2 | TipAndGuid;
@@ -15,8 +17,10 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
     private readonly int taskbarCreated = RegisterWindowMessage("TaskbarCreated");
     private string title = Name;
     private bool added;
+    private bool shortcutRegistered;
 
     internal Action? Open { get; set; }
+    internal Action? ToggleWindow { get; set; }
     internal Func<IReadOnlyList<(string Label, Action Run)>>? Menu { get; set; }
 
     internal TrayIcon()
@@ -51,6 +55,20 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
     {
         if (!added)
             Add();
+    }
+
+    internal bool SetWindowShortcut(bool enabled)
+    {
+        if (enabled == shortcutRegistered)
+            return true;
+        if (enabled)
+        {
+            shortcutRegistered = RegisterHotKey(Handle, WindowShortcutId, ShortcutModifiers, (uint)Keys.F9);
+            return shortcutRegistered;
+        }
+        shortcutRegistered = false;
+        _ = UnregisterHotKey(Handle, WindowShortcutId);
+        return true;
     }
 
     internal void Notify(string heading, string message, bool sound = false)
@@ -88,6 +106,12 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
 
     protected override void WndProc(ref Message message)
     {
+        if (message.Msg == HotkeyMessage && message.WParam == WindowShortcutId)
+        {
+            if (shortcutRegistered && added)
+                ToggleWindow?.Invoke();
+            return;
+        }
         if (message.Msg == taskbarCreated)
             Add();
         if (message.Msg == Callback)
@@ -149,6 +173,7 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
     {
         if (Handle != IntPtr.Zero)
         {
+            SetWindowShortcut(false);
             if (added)
             {
                 var data = Data(0x20);
@@ -197,6 +222,10 @@ internal sealed class TrayIcon : NativeWindow, IDisposable
     private static extern int RegisterWindowMessage(string name);
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr handle);
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr window, int id);
     [DllImport("user32.dll")]
     private static extern bool ChangeWindowMessageFilterEx(IntPtr window, int message, uint action, IntPtr info);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

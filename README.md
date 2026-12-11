@@ -20,7 +20,7 @@ Opcja **Potwierdzaj zmiany w autostarcie** jest domyślnie zaznaczona. Odznacz j
 
 ### Aktualizacje
 
-Wydanie **1.09** prosi o odświeżenie adresu najnowszego wydania przed sprawdzeniem wersji. Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Wydanie 1.09](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.9)
+Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Wydanie 1.10](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.10)
 
 Przy włączonej ochronie PowerOw sprawdza najnowsze stabilne wydanie z GitHuba także w zasobniku i pokazuje okno **Tak / Nie**. Jeśli Windows pozostawi fokus w bieżącej aplikacji, do pytania o aktualizację przejdziesz przez **Alt+Tab**. Przy wstrzymanej ochronie sprawdzenie następuje po otwarciu głównego okna. W ustawieniach możesz wyłączyć automatyczne sprawdzanie, zmienić częstotliwość sprawdzania w tle (domyślnie 15 minut) lub wybrać **Sprawdź aktualizacje teraz**.
 
@@ -65,6 +65,8 @@ NVDA może odczytać powiadomienie bez przenoszenia fokusu z bieżącej aplikacj
 
 Naciśnij **Windows+B**. Strzałkami znajdź ikonę **PowerOw** lub otwórz **Pokaż ukryte ikony**. Nazwa ikony podaje liczbę i nazwy aktywnych funkcji. **Enter** otwiera okno. Klawisz menu kontekstowego lub **Shift+F10** otwiera menu, z którego możesz wejść bezpośrednio do **Ustawień**, sprawdzić aktualizacje lub wybrać **Funkcje w tle**, aby przeczytać stan ochrony i sprawdzania aktualizacji. **Alt+F4** chowa główne okno do zasobnika. Wybranie **Zakończ PowerOw** zatrzymuje ochronę konta do kolejnego uruchomienia. Systemowa usługa ma własny stan ochrony. [Powiadomienia i zasobnik Windows](https://learn.microsoft.com/windows/win32/shell/notification-area)
 
+W **Ustawieniach** możesz włączyć **Pokazuj lub ukrywaj okno PowerOw skrótem Ctrl+Shift+F9**. Skrót działa także z innych aplikacji, gdy PowerOw pracuje w zasobniku.
+
 ### Dezinstalacja
 
 Wybierz **PowerOw** w **Ustawienia → Aplikacje → Zainstalowane aplikacje** i uruchom dezinstalację. Dezinstalator zatrzymuje proces i usługę, usuwa zadanie uruchamiania PowerOw, skróty oraz cały wybrany folder instalacji wraz z plikami dodanymi do niego. Tam znajdują się również kopie wpisów systemowych. Jeżeli potrzebujesz z nich cofnąć zmianę, użyj **Przywróć lub włącz** przed odinstalowaniem.
@@ -102,6 +104,8 @@ Open the notification area with **Windows+B** and find PowerOw or the hidden ico
 
 The tray icon gives the number and names of active background functions. Its **Background functions** command shows protection and update check status. In Settings, you can clear **Confirm changes to startup entries**, which is selected by default.
 
+To show or hide the window from another application, enable **Show or hide PowerOw with Ctrl+Shift+F9** in Settings.
+
 With protection enabled, PowerOw checks for stable releases in the background every 15 minutes by default and asks before updating. With protection paused, it checks when you open the main window. Change the interval, disable automatic checks or use **Check for updates now** in Settings. Select **Yes**, follow the download progress and approve Windows UAC. One window shows preparation and installation, followed by release notes you can read, copy or close. PowerOw reads the latest version from a GitHub release file even when the REST API quota is exhausted. The full installer preserves the current logon startup and protection settings on upgrade.
 
 While protection is on, PowerOw notifies you of new Registry and Startup folder entries, boot and logon tasks, automatic application services, and newly registered MSIX/UWP startup declarations. It works from the notification area. Use **Ctrl+H** in the main window to read each entry’s name and location.
@@ -119,6 +123,8 @@ Mit aktivem Schutz prüft PowerOw standardmäßig alle 15 Minuten im Hintergrund
 Mit **Strg+F** suchen Sie, mit **F6** lesen Sie Details und mit **Windows+B** erreichen Sie den Infobereich. Öffnen Sie am PowerOw-Symbol mit **Umschalt+F10** das Menü mit **Einstellungen…** und **Nach Updates suchen**. Über **Unterstützung und Kontakt** erreichen Sie die Projektseite, Fehlermeldungen und freiwillige Spenden. Deinstallieren Sie PowerOw über **Einstellungen → Apps**. [Problem melden](https://github.com/proszczok2002/PowerOw/issues) [MIT-Lizenz](LICENSE)
 
 Das Symbol im Infobereich nennt Anzahl und Namen der aktiven Hintergrundfunktionen. Unter **Hintergrundfunktionen** finden Sie den Status des Schutzes und der Updatesuche. In den Einstellungen können Sie die standardmäßig aktive Option **Änderungen an Autostarteinträgen bestätigen** deaktivieren.
+
+Mit der Option **PowerOw mit Strg+Umschalt+F9 ein- oder ausblenden** können Sie das Fenster auch aus anderen Anwendungen ein- oder ausblenden.
 
 Bei aktivem Schutz meldet PowerOw neue Autostarteinträge auch aus dem Infobereich. Mit **Strg+H** öffnen Sie das Aktivitätsprotokoll mit Namen und Speicherort der erkannten Einträge.
 
@@ -138,6 +144,8 @@ PowerOw управляет автозагрузкой Windows. Записи мо
 
 Значок PowerOw показывает количество и названия активных фоновых функций. Пункт **Фоновые функции** показывает состояние защиты и проверки обновлений. В настройках можно снять установленный по умолчанию флажок **Запрашивать подтверждение изменений автозапуска**.
 
+Включите **Показывать и скрывать окно PowerOw по Ctrl+Shift+F9** в настройках, чтобы пользоваться сочетанием из других приложений.
+
 При включённой защите PowerOw сообщает о новых записях автозагрузки и при работе в области уведомлений. **Ctrl+H** открывает журнал с названиями и расположением обнаруженных записей.
 
 Выберите запись со статусом **Отключено в Windows** и нажмите **Ctrl+E** или выберите **Включить снова**. Команда **Отключить в Windows** меняет системный переключатель для записей `Run`, папок автозагрузки и поддерживаемых задач MSIX/UWP. После изменений в параметрах Windows нажмите **F5**. Для служб, отключённых вне PowerOw, подтвердите автоматический запуск. Политики Windows продолжают действовать.
@@ -155,6 +163,8 @@ Kad je zaštita uključena, PowerOw zadano provjerava ažuriranja u pozadini sva
 **Ctrl+F** otvara pretraživanje, **F6** pojedinosti, a **Windows+B** područje obavijesti. Odaberite ikonu PowerOw i pritisnite **Shift+F10** za izbornik s naredbama **Postavke…** i **Provjeri ažuriranja**. **Podrška i kontakt** sadrži poveznice na projekt, prijavu problema i dobrovoljnu podršku. Program možete deinstalirati u postavkama sustava Windows. [Prijavi problem](https://github.com/proszczok2002/PowerOw/issues) [Licenca MIT](LICENSE)
 
 Ikona u području obavijesti prikazuje broj i nazive aktivnih pozadinskih funkcija. Stavka **Pozadinske funkcije** prikazuje stanje zaštite i provjere ažuriranja. U postavkama možete poništiti zadano uključenu opciju **Potvrđuj promjene unosa za automatsko pokretanje**.
+
+U postavkama uključite **Prikaži ili sakrij prozor PowerOw prečacem Ctrl+Shift+F9** da biste koristili prečac iz drugih programa.
 
 Dok je zaštita uključena, PowerOw prikazuje obavijesti o novim unosima automatskog pokretanja i kada radi u području obavijesti. Pritisnite **Ctrl+H** za nazive i lokacije otkrivenih unosa u dnevniku aktivnosti.
 
@@ -174,6 +184,8 @@ Lorsque la protection est active, PowerOw recherche les mises à jour en arrièr
 
 L’icône dans la zone de notification indique le nombre et le nom des fonctions actives en arrière-plan. Le menu **Fonctions en arrière-plan** indique l’état de la protection et de la recherche de mises à jour. Vous pouvez décocher **Confirmer les modifications des entrées de démarrage** dans les paramètres. Cette option est cochée par défaut.
 
+Dans les paramètres, cochez **Afficher ou masquer PowerOw avec Ctrl+Maj+F9** pour utiliser le raccourci depuis d’autres applications.
+
 Lorsque la protection est active, PowerOw signale les nouvelles entrées de démarrage même lorsqu’il reste dans la zone de notification. **Ctrl+H** ouvre le journal d’activité avec le nom et l’emplacement des entrées détectées.
 
 Sélectionnez une entrée à l’état **Désactivée dans Windows** et appuyez sur **Ctrl+E** ou choisissez **Réactiver**. **Désactiver dans Windows** modifie le réglage de Windows pour les entrées `Run`, les dossiers de démarrage et les tâches MSIX/UWP prises en charge. Après un changement dans les paramètres de Windows, appuyez sur **F5**. Pour les services désactivés en dehors de PowerOw, confirmez le démarrage automatique. Les stratégies Windows restent applicables.
@@ -191,6 +203,8 @@ Con la protección activa, PowerOw busca actualizaciones en segundo plano cada 1
 **Ctrl+F** abre la búsqueda, **F6** los detalles y **Windows+B** el área de notificación. Selecciona el icono de PowerOw y pulsa **Mayús+F10** para abrir el menú con **Configuración…** y **Buscar actualizaciones**. **Apoyo y contacto** enlaza con el proyecto, los informes de problemas y las donaciones voluntarias. Desinstala el programa desde la configuración de Windows. [Informar de un problema](https://github.com/proszczok2002/PowerOw/issues) [Licencia MIT](LICENSE)
 
 El icono del área de notificación muestra el número y los nombres de las funciones activas en segundo plano. La opción **Funciones en segundo plano** muestra el estado de la protección y la búsqueda de actualizaciones. Puedes desmarcar **Confirmar los cambios en las entradas de inicio** en la configuración. Esta opción viene marcada de forma predeterminada.
+
+En la configuración, activa **Mostrar u ocultar PowerOw con Ctrl+Mayús+F9** para usar el atajo desde otras aplicaciones.
 
 Con la protección activa, PowerOw avisa de las nuevas entradas de inicio incluso desde el área de notificación. Pulsa **Ctrl+H** para ver el nombre y la ubicación de cada entrada detectada en el registro de actividad.
 
@@ -217,3 +231,5 @@ Windows 的 UAC 设置决定是否显示额外的确认提示。当管理员批�
 按 **Ctrl+F** 搜索，按 **F6** 查看详细信息，按 **Windows+B** 前往通知区域。选中 PowerOw 图标后按 **Shift+F10**，即可打开包含**设置…**和**检查更新**的菜单。**支持与联系**提供项目、问题反馈及自愿捐助的链接。可从 Windows 设置卸载程序。 [报告问题](https://github.com/proszczok2002/PowerOw/issues) [MIT 许可证](LICENSE)
 
 通知区域中的 PowerOw 图标会显示正在运行的后台功能数量和名称。在菜单中选择 **后台功能**，可查看启动保护和更新检查状态。可在设置中取消勾选默认选中的 **更改启动项前要求确认**。
+
+在设置中勾选 **按 Ctrl+Shift+F9 显示或隐藏 PowerOw 窗口**，即可从其他应用中使用该快捷键。

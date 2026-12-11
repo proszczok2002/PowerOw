@@ -33,7 +33,7 @@ internal static class Dialogs
     internal static SettingsChoice? Settings(Form? owner, TextCatalog text, Preferences current, bool logon, bool protection,
         Func<Form, Task> checkUpdate)
     {
-        using var form = new Dialog(text["SettingsTitle"], current.Theme, new Size(575, 490))
+        using var form = new Dialog(text["SettingsTitle"], current.Theme, new Size(575, 520))
         {
             StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent,
             ShowInTaskbar = owner is null
@@ -46,6 +46,8 @@ internal static class Dialogs
             AutoSize = true, Checked = protection };
         var confirm = new SpokenCheckBox { Text = text["ConfirmStartupChanges"], AccessibleName = text["ConfirmStartupChanges"],
             AutoSize = true, Checked = current.ConfirmStartupChanges };
+        var shortcut = new SpokenCheckBox { Text = text["ToggleWindowShortcut"], AccessibleName = text["ToggleWindowShortcut"],
+            AutoSize = true, Checked = current.ToggleWindowShortcut };
         language.SelectedIndex = Array.IndexOf(TextCatalog.Codes, current.Language) + 1;
         themes.SelectedIndex = (int)current.Theme;
         form.Body.Controls.Add(new Label { Text = text["Language"], AutoSize = true }, 0, 0);
@@ -55,6 +57,7 @@ internal static class Dialogs
         form.Body.Controls.Add(autoStart, 0, 4);
         form.Body.Controls.Add(guard, 0, 5);
         form.Body.Controls.Add(confirm, 0, 6);
+        form.Body.Controls.Add(shortcut, 0, 7);
         var automatic = new SpokenCheckBox
         {
             Text = text["UpdatesAutomatic"], AccessibleName = text["UpdatesAutomatic"], AutoSize = true,
@@ -71,16 +74,17 @@ internal static class Dialogs
             try { await checkUpdate(form); }
             finally { if (!form.IsDisposed) checkNow.Enabled = true; }
         };
-        form.Body.Controls.Add(automatic, 0, 7);
-        form.Body.Controls.Add(new Label { Text = text["UpdateInterval"], AutoSize = true }, 0, 8);
-        form.Body.Controls.Add(interval, 0, 9);
-        form.Body.Controls.Add(checkNow, 0, 10);
+        form.Body.Controls.Add(automatic, 0, 8);
+        form.Body.Controls.Add(new Label { Text = text["UpdateInterval"], AutoSize = true }, 0, 9);
+        form.Body.Controls.Add(interval, 0, 10);
+        form.Body.Controls.Add(checkNow, 0, 11);
         themes.SelectedIndexChanged += (_, _) => form.SetTheme((ThemeMode)themes.SelectedIndex);
         form.Buttons(text, text["Ok"]);
         form.Shown += (_, _) => language.Focus();
         return form.ShowDialog(owner) == DialogResult.OK
             ? new SettingsChoice(new Preferences(language.SelectedIndex == 0 ? "auto" : TextCatalog.Codes[language.SelectedIndex - 1],
-                (ThemeMode)themes.SelectedIndex, automatic.Checked, Preferences.UpdateIntervals[interval.SelectedIndex], confirm.Checked),
+                (ThemeMode)themes.SelectedIndex, automatic.Checked, Preferences.UpdateIntervals[interval.SelectedIndex], confirm.Checked,
+                shortcut.Checked),
                 autoStart.Checked, guard.Checked)
             : null;
     }
