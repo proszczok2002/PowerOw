@@ -1,5 +1,13 @@
 # Audyt PowerOw
 
+## Wydanie 1.10 (v1.0.10)
+
+W odłączonej od sieci VM z Windows 11 uruchomiono instalator 1.10 o zweryfikowanej sumie SHA-256 przez mechanizm aktualizacji z publicznej wersji 1.09. Po zaakceptowaniu monitu UAC instalator zakończył pracę kodem 0. Suma zainstalowanej biblioteki odpowiadała dokładnie paczce 1.10. Usługa ochrony i Defender działały po instalacji.
+
+NVDA odczytał nazwę, rolę i stan domyślnie odznaczonego pola skrótu. Po włączeniu **Ctrl+Shift+F9** ukrywał okno w zasobniku, pokazywał je z Eksploratora i przywracał z minimalizacji. Próba potwierdziła zapis opcji po ponownym uruchomieniu PowerOw i zwolnienie kombinacji po odznaczeniu. Gdy kombinację rezerwował drugi proces, NVDA odczytał komunikat, a ustawienie pozostało odznaczone. [Rejestracja skrótu w Windows](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey)
+
+Testy z czystej kopii kodu zaliczyły 4117 kontroli, w tym 227 kluczy w ośmiu językach oraz 24 kombinacje języka i motywu.
+
 ## Wydanie 1.09 (v1.0.9)
 
 Na Windows 11 x64 z aktywnym Defenderem zweryfikowano instalator z końcowego wydania i uruchomiono go ścieżką aktualizacji z roboczej kompilacji 1.08. Zaakceptowano rzeczywisty monit administratora. Instalacja zakończyła się kodem 0, a suma zainstalowanej biblioteki odpowiadała dokładnie kompilacji wydania. Usługa ochrony działała po instalacji.
