@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory=$true)][ValidateSet('Setup','App','Tray','TrayAtLogon','SettingsOff','SettingsOn','PrepareUninstall','ObserveUninstall','VerifyUninstall',
         'UpdatePaused','UpdateBackground','UpdateRetry','UpdateFromTray','VerifyUpdate','UpdateUiLocal','UpdateResult','Support','Notifications','StartupSources','VerifyStartupHistory',
-        'NotificationsPaused','StartupManagement','DesktopOptions','WindowShortcut')][string]$Stage,
+        'NotificationsPaused','StartupManagement','DesktopOptions','WindowShortcut','RefreshRemovals')][string]$Stage,
     [switch]$ExistingProtectionRule,
     [switch]$UseDefault,
     [switch]$AttachedSetup,
@@ -847,6 +847,71 @@ try {
             if (![AuditInput]::RegisterHotKey([IntPtr]::Zero, 37, 0x4006, 0x78)) { throw 'Disabling the setting did not free the shortcut.' }
             $null = [AuditInput]::UnregisterHotKey([IntPtr]::Zero, 37)
             Write-Result 'The shortcut persisted across tray startup and was released when disabled.'
+        }
+        'RefreshRemovals' {
+            $prefix = 'PowerOw QA Refresh ' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+            $removed = "$prefix A"
+            $selected = "$prefix Z"
+            $taskName = "$prefix scheduled"
+            $statePath = Join-Path $program 'Data\startup.json'
+            $original = -not (Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json).Paused
+
+            function Set-RefreshProtection([bool]$enabled) {
+                NativeKey @(0x11,0xBC)
+                $null = Expect-Focus '^Język interfejsu$'
+                Set-Checkbox (Tab-To '^Pilnuj wpisów autostartu$') $enabled
+                Press '{ENTER}'
+                $null = Wait-For { -not (Window-With '^Ustawienia PowerOw$') } 'settings closed'
+                $null = Wait-For { (Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json).Paused -ne $enabled } 'protection setting applied'
+            }
+
+            function Find-RefreshRow([string]$name) {
+                $view = Window-With '^PowerOw v[0-9]'
+                if (!$view) { return }
+                $condition = [Windows.Automation.PropertyCondition]::new($elementType::ControlTypeProperty, $controlType::ListItem)
+                $view.FindAll([Windows.Automation.TreeScope]::Descendants, $condition) |
+                    Where-Object { $_.Current.Name.StartsWith("$name ") } | Select-Object -First 1
+            }
+
+            try {
+                New-ItemProperty -LiteralPath $registry -Name $removed -Value $command -PropertyType ExpandString -Force | Out-Null
+                New-ItemProperty -LiteralPath $registry -Name $selected -Value $command -PropertyType ExpandString -Force | Out-Null
+                Open-Application
+                if (!$original) { Set-RefreshProtection $true }
+                Press '^f'
+                $null = Expect-Focus '^Szukaj wpisów autostartu$'
+                Press $prefix
+                $null = Wait-For { (Find-RefreshRow $removed) -and (Find-RefreshRow $selected) } 'both registry rows visible'
+                Press '{TAB}'
+                Press '{END}'
+                $null = Expect-Focus ([regex]::Escape($selected))
+                Remove-ItemProperty -LiteralPath $registry -Name $removed
+                $null = Wait-For { !(Find-RefreshRow $removed) -and (Find-RefreshRow $selected) } 'removed registry row disappeared without F5' 35
+                $null = Expect-Focus ([regex]::Escape($selected))
+                Write-Result 'An external registry removal disappeared automatically, with filter and selection preserved.'
+
+                Set-RefreshProtection $false
+                Press '^f'
+                Press '+{TAB}'
+                Press '+{TAB}'
+                $null = Expect-Focus '^Źródło autostartu$'
+                Press '{HOME}'
+                Press '{DOWN}'
+                Press '{DOWN}'
+                $action = New-ScheduledTaskAction -Execute $env:ComSpec -Argument '/d /q /c exit 0'
+                Register-ScheduledTask -TaskName $taskName -Action $action -Trigger (New-ScheduledTaskTrigger -Daily -At '23:59') | Out-Null
+                $null = Wait-For { Find-RefreshRow $taskName } 'scheduled task appeared automatically with protection paused' 35
+                Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
+                $null = Wait-For { !(Find-RefreshRow $taskName) } 'scheduled task disappeared automatically with protection paused' 35
+                Write-Result 'The list followed additions and removals from the task source even with protection paused.'
+            }
+            finally {
+                Remove-ItemProperty -LiteralPath $registry -Name $removed,$selected -ErrorAction SilentlyContinue
+                Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+                if ((Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json).Paused -eq $original) {
+                    Set-RefreshProtection $original
+                }
+            }
         }
         'UpdatePaused' {
             $checks = Update-Fixture 'checks.log'

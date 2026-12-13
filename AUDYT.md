@@ -1,5 +1,11 @@
 # Audyt PowerOw
 
+## Wydanie 1.11 (v1.0.11)
+
+Na Windows 11 z uruchomionym NVDA usunięto próbny wpis `Run` poza PowerOw. Wpis zniknął z otwartego okna bez naciskania F5. Zachowano filtr, zaznaczenie i fokus na pozostałym wpisie. Przy wstrzymanej ochronie dodano i usunięto zadanie Harmonogramu. Obie zmiany pojawiły się automatycznie. Osobna próba potwierdziła ponowne pokazanie istniejącego okna skrótem Ctrl+Shift+F9.
+
+Testy automatyczne obejmują zachowanie ostatnio odczytanych wpisów przy niepełnym odczycie źródła i usunięcie ich po pomyślnym odczycie potwierdzającym zmianę.
+
 ## Wydanie 1.10 (v1.0.10)
 
 W odłączonej od sieci VM z Windows 11 uruchomiono instalator 1.10 o zweryfikowanej sumie SHA-256 przez mechanizm aktualizacji z publicznej wersji 1.09. Po zaakceptowaniu monitu UAC instalator zakończył pracę kodem 0. Suma zainstalowanej biblioteki odpowiadała dokładnie paczce 1.10. Usługa ochrony i Defender działały po instalacji.

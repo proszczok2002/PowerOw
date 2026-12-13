@@ -43,6 +43,7 @@ internal sealed class MainForm : Form
     private bool busy;
     private bool filling;
     private bool pendingReload;
+    private bool refreshingInBackground;
 
     internal event Action<Preferences>? PreferencesChanged;
     internal event Action? PauseChanged;
@@ -303,6 +304,29 @@ internal sealed class MainForm : Form
         var next = await Task.Run(engine.Load);
         if (IsDisposed)
             return;
+        SetInventory(next);
+    }
+
+    internal async Task RefreshInBackground()
+    {
+        if (refreshingInBackground || !CanRefreshInBackground)
+            return;
+        refreshingInBackground = true;
+        var previous = inventory;
+        try
+        {
+            var next = await Task.Run(engine.Load);
+            if (CanRefreshInBackground && ReferenceEquals(inventory, previous))
+                SetInventory(next.KeepUnavailableEntries(previous));
+        }
+        catch (Exception error) when (Faults.Expected(error)) { }
+        finally { refreshingInBackground = false; }
+    }
+
+    private bool CanRefreshInBackground => !IsDisposed && Visible && !context.Visible && ReadyForUpdate;
+
+    private void SetInventory(Inventory next)
+    {
         inventory = next;
         ApplyFilter();
         SetPauseCaption();
@@ -312,9 +336,6 @@ internal sealed class MainForm : Form
     {
         if (filling || inventory is null || IsDisposed)
             return;
-        var keys = Selection().Select(item => item.Entry.Id.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        int oldIndex = entries.SelectedIndex;
-        int previousTop = entries.Items.Count > 0 ? entries.TopIndex : 0;
         int group = source.SelectedIndex;
         int state = filter.SelectedIndex;
         string term = search.Text.Trim();
@@ -323,6 +344,17 @@ internal sealed class MainForm : Form
             .OrderBy(row => row.Entry.Name, StringComparer.Create(text.Culture, ignoreCase: true))
             .ThenBy(row => row.Entry.Location, StringComparer.OrdinalIgnoreCase)
             .Select(row => new ListRow(row, RowText(row))).ToArray();
+        if (!entries.Items.Cast<ListRow>().SequenceEqual(visible))
+            ReplaceRows(visible);
+        UpdateSelection();
+        SetStatus(InventoryStatus(visible.Length), announce: false);
+    }
+
+    private void ReplaceRows(ListRow[] visible)
+    {
+        var keys = Selection().Select(item => item.Entry.Id.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int oldIndex = entries.SelectedIndex;
+        int previousTop = entries.Items.Count > 0 ? entries.TopIndex : 0;
         filling = true;
         entries.BeginUpdate();
         try
@@ -344,8 +376,6 @@ internal sealed class MainForm : Form
             entries.EndUpdate();
             filling = false;
         }
-        UpdateSelection();
-        SetStatus(InventoryStatus(visible.Length), announce: false);
     }
 
     private static bool InGroup(StartupEntry entry, int group)

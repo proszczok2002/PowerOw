@@ -31,6 +31,7 @@ internal static partial class Checks
             CheckDesktopOptions();
             CheckUpdateBehavior();
             CheckStartupDiscovery();
+            CheckPartialBackgroundInventory();
             CheckStartupApprovalFlags();
             if (args.Contains("--guest"))
                 Fixture();
@@ -120,6 +121,28 @@ internal static partial class Checks
         static StartupEntry Entry(StartupKind kind, string name) =>
             new(new EntryId(kind, StartupScope.User, "test", name), name, "Location", "", null,
                 EntryState.Active, EntryActions.None, "revision");
+    }
+
+    private static void CheckPartialBackgroundInventory()
+    {
+        var unavailable = Row(StartupKind.Registry, "Unavailable");
+        var changed = Row(StartupKind.Registry, "Updated");
+        var deleted = Row(StartupKind.Task, "Deleted");
+        var backup = Row(StartupKind.Registry, "Only a saved copy") with { HasCurrent = false };
+        var previous = new Inventory([unavailable, changed, deleted, backup], [], new StartupState(), null);
+        var current = changed with { Entry = changed.Entry with { Command = "new command" } };
+        var partial = new Inventory([current], [StartupKind.Registry], new StartupState(), null);
+
+        var refreshed = partial.KeepUnavailableEntries(previous);
+        Require(refreshed.Items.SequenceEqual([current, unavailable with { CanWrite = false }]),
+            "Refresh keeps unread live entries read-only, prefers fresh rows, and drops confirmed removals");
+        var recovered = partial with { Unavailable = [] };
+        Require(recovered.KeepUnavailableEntries(refreshed).Items.SequenceEqual([current]),
+            "A complete scan can remove entries retained during an incomplete scan");
+
+        static ViewEntry Row(StartupKind kind, string name) =>
+            new(new StartupEntry(new EntryId(kind, StartupScope.User, "test", name), name, "Location", "", null,
+                EntryState.Active, EntryActions.Disable, "1"), null, true, true);
     }
 
     private static void Translations()

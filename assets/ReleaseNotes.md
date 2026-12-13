@@ -1,39 +1,39 @@
 ## Polski
 
-- W ustawieniach możesz włączyć **Pokazuj lub ukrywaj okno PowerOw skrótem Ctrl+Shift+F9**. Pole jest domyślnie odznaczone. Skrót działa także z innych aplikacji, gdy PowerOw pracuje w zasobniku.
-- Jeśli kombinacja jest zajęta, PowerOw pokazuje komunikat. Odznaczenie pola zwalnia skrót.
+- Otwarta lista wpisów autostartu odświeża się w tle co około 20 sekund, również przy wstrzymanej ochronie. Gdy deinstalator usunie wpis autostartu, wpis zniknie z listy bez naciskania F5.
+- Przy odświeżaniu PowerOw zachowuje filtr i zaznaczenie, jeśli zaznaczony wpis nadal istnieje.
 
 ## English
 
-- In Settings, enable **Show or hide PowerOw with Ctrl+Shift+F9**. The box is cleared by default. The shortcut also works from other applications while PowerOw is in the notification area.
-- If the shortcut is already in use, PowerOw displays a message. Clearing the box releases the shortcut.
+- The open startup list refreshes in the background about every 20 seconds, even when protection is paused. When an uninstaller removes a startup entry, it disappears from the list without pressing F5.
+- Refreshing preserves the filter and keeps the selected entry selected if it still exists.
 
 ## Deutsch
 
-- Aktivieren Sie in den Einstellungen **PowerOw mit Strg+Umschalt+F9 ein- oder ausblenden**. Das Kontrollkästchen ist standardmäßig deaktiviert. Das Tastenkürzel funktioniert auch aus anderen Anwendungen, solange PowerOw im Infobereich läuft.
-- Ist das Tastenkürzel bereits belegt, zeigt PowerOw eine Meldung an. Durch Deaktivieren der Option wird es wieder freigegeben.
+- Die geöffnete Autostartliste wird etwa alle 20 Sekunden im Hintergrund aktualisiert, auch wenn der Schutz pausiert ist. Entfernt ein Deinstallationsprogramm einen Autostarteintrag, verschwindet er ohne F5 aus der Liste.
+- Beim Aktualisieren bleiben der Filter und der ausgewählte Eintrag erhalten, sofern dieser noch vorhanden ist.
 
 ## Русский
 
-- В настройках можно включить **Показывать и скрывать окно PowerOw по Ctrl+Shift+F9**. По умолчанию флажок снят. Сочетание работает и из других приложений, пока PowerOw находится в области уведомлений.
-- Если сочетание уже занято, PowerOw покажет сообщение. Снятие флажка освобождает сочетание.
+- Открытый список автозагрузки обновляется в фоновом режиме примерно каждые 20 секунд, даже если защита приостановлена. Если программа удаления уберёт запись автозагрузки, она исчезнет из списка без нажатия F5.
+- При обновлении сохраняется фильтр, а выбранная запись остаётся выделенной, если она ещё есть в списке.
 
 ## Hrvatski
 
-- U postavkama uključite **Prikaži ili sakrij prozor PowerOw prečacem Ctrl+Shift+F9**. Opcija je prema zadanim postavkama isključena. Prečac radi i iz drugih programa dok je PowerOw u području obavijesti.
-- Ako se prečac već koristi, PowerOw prikazuje poruku. Isključivanjem opcije oslobađate prečac.
+- Otvoreni popis stavki automatskog pokretanja osvježava se u pozadini otprilike svakih 20 sekundi, čak i kad je zaštita pauzirana. Ako deinstalacijski program ukloni stavku automatskog pokretanja, ona nestaje s popisa bez pritiska na F5.
+- Pri osvježavanju se zadržavaju filtar i odabrana stavka, ako je još na popisu.
 
 ## Français
 
-- Dans les paramètres, cochez **Afficher ou masquer PowerOw avec Ctrl+Maj+F9**. La case est décochée par défaut. Le raccourci fonctionne aussi depuis d’autres applications tant que PowerOw est dans la zone de notification.
-- Si le raccourci est déjà utilisé, PowerOw affiche un message. Décochez la case pour le libérer.
+- La liste de démarrage affichée s’actualise en arrière-plan environ toutes les 20 secondes, même lorsque la protection est en pause. Si un programme de désinstallation supprime une entrée de démarrage, elle disparaît de la liste sans appuyer sur F5.
+- L’actualisation conserve le filtre et l’entrée sélectionnée si celle-ci existe toujours.
 
 ## Español
 
-- En la configuración, activa **Mostrar u ocultar PowerOw con Ctrl+Mayús+F9**. La opción viene desmarcada. El atajo también funciona desde otras aplicaciones mientras PowerOw está en el área de notificación.
-- Si el atajo ya está en uso, PowerOw muestra un mensaje. Desmarcar la opción libera el atajo.
+- La lista de inicio abierta se actualiza en segundo plano aproximadamente cada 20 segundos, incluso con la protección en pausa. Si un desinstalador elimina una entrada de inicio, desaparece de la lista sin pulsar F5.
+- Al actualizar la lista, se conservan el filtro y la selección si la entrada seleccionada sigue disponible.
 
 ## 简体中文
 
-- 可在设置中勾选 **按 Ctrl+Shift+F9 显示或隐藏 PowerOw 窗口**。该选项默认未选中。PowerOw 在通知区域运行时，也可从其他应用中使用该快捷键。
-- 如果快捷键已被占用，PowerOw 会显示提示。取消勾选即可释放该快捷键。
+- 即使暂停保护，打开的启动项列表也会大约每 20 秒在后台刷新一次。卸载程序删除启动项后，该项会自动从列表消失，无需按 F5。
+- 刷新会保留筛选条件。如果所选启动项仍然存在，也会保留选中状态。

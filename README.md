@@ -20,7 +20,7 @@ Opcja **Potwierdzaj zmiany w autostarcie** jest domyślnie zaznaczona. Odznacz j
 
 ### Aktualizacje
 
-Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Wydanie 1.10](https://github.com/proszczok2002/PowerOw/releases/tag/v1.0.10)
+Wybierz **Sprawdź aktualizacje** w zasobniku albo poczekaj na sprawdzenie w tle przy włączonej ochronie. [Najnowsze wydanie](https://github.com/proszczok2002/PowerOw/releases/latest)
 
 Przy włączonej ochronie PowerOw sprawdza najnowsze stabilne wydanie z GitHuba także w zasobniku i pokazuje okno **Tak / Nie**. Jeśli Windows pozostawi fokus w bieżącej aplikacji, do pytania o aktualizację przejdziesz przez **Alt+Tab**. Przy wstrzymanej ochronie sprawdzenie następuje po otwarciu głównego okna. W ustawieniach możesz wyłączyć automatyczne sprawdzanie, zmienić częstotliwość sprawdzania w tle (domyślnie 15 minut) lub wybrać **Sprawdź aktualizacje teraz**.
 
@@ -35,7 +35,7 @@ PowerOw odczytuje wersję, opis i sumę instalatora z publicznego pliku dołącz
 Domyślny widok **Programy startujące z Windows** obejmuje wpisy logowania, aplikacje pakietowe i zadania programów z wyzwalaczem startu lub logowania. Filtr **Źródło autostartu** daje też dostęp do pozostałych zadań i usług programów.
 
 - Strzałkami wybierz wpis na liście. W wierszu czytnik otrzymuje nazwę, stan, typ i zakres wpisu. Naciśnij **Enter** lub **F6**, aby przejść do pola ze szczegółami. **Ctrl+F** przenosi do wyszukiwania, a **F5** odświeża listę.
-- Przy stanie **Wyłączony w Windows** użyj **Ctrl+E** albo **Włącz ponownie** z menu wpisu. Dla klasycznych wpisów `Run`, folderów Autostart i obsługiwanych pakietów polecenie **Wyłącz w Windows** zmienia ten sam stan co przełącznik Windows. Wpis lub skrót pozostaje na liście. Po zmianie w ustawieniach Windows użyj **F5**, aby odczytać aktualny stan w PowerOw.
+- Przy stanie **Wyłączony w Windows** użyj **Ctrl+E** albo **Włącz ponownie** z menu wpisu. Dla klasycznych wpisów `Run`, folderów Autostart i obsługiwanych pakietów polecenie **Wyłącz w Windows** zmienia ten sam stan co przełącznik Windows. Wpis lub skrót pozostaje na liście. PowerOw sprawdza widoczną listę co około 20 sekund, również przy wstrzymanej ochronie. Jeśli inny program usunie wpis autostartu, zniknie on z listy bez naciskania **F5**.
 - **Ctrl+D** wyłącza wpis z kopią do przywrócenia, a **Delete** usuwa obsługiwany wpis z autostartu i też zachowuje kopię. **Ctrl+E** przywraca taką kopię. Zaznaczaj wiele pozycji klawiszem Shift ze strzałkami. **Ctrl+A** na liście zaznacza wyniki bieżącego filtra.
 - **Ctrl+G** wyłącza i pilnuje wpisu. **Ctrl+Shift+G** usuwa go i pilnuje. Reguła sprawdza nazwę w tej samej lokalizacji mniej więcej co pięć sekund. Obejmuje też powrót wpisu ze zmienionym poleceniem. W menu kontekstowym wybierz **Przestań pilnować wpisu**, aby zdjąć regułę. Przywrócenie kopii również wyłącza regułę.
 - Otwórz menu wpisu klawiszem menu kontekstowego lub **Shift+F10**. Znajdziesz tam opóźnienie startu, szczegóły pliku i podpisu, kopiowanie szczegółów i przejście do lokalizacji. **Ctrl+H** otwiera dziennik, w którym są m.in. działania ochrony i błędy operacji.
@@ -98,7 +98,7 @@ Review and accept the Windows SDK component terms on first installation. Compare
 
 Use **Ctrl+F** to search, **F5** to refresh, and **F6** to read details. **Ctrl+D** disables, **Delete** removes, **Ctrl+E** restores or enables, **Ctrl+G** disables and protects, and **Ctrl+Shift+G** removes and protects. **Ctrl+H** opens the activity log. **Ctrl+,** opens settings, where you can control logon startup and protection independently.
 
-Select an item marked **Disabled in Windows** and press **Ctrl+E** or choose **Enable again**. **Disable in Windows** changes the Windows switch for `Run` entries, Startup folders and supported MSIX/UWP tasks. Press **F5** after changing a switch in Windows Settings. If you enable a service disabled outside PowerOw, confirm whether it should start automatically. Windows policies still apply.
+Select an item marked **Disabled in Windows** and press **Ctrl+E** or choose **Enable again**. **Disable in Windows** changes the Windows switch for `Run` entries, Startup folders and supported MSIX/UWP tasks. PowerOw checks the visible list about every 20 seconds, even when protection is paused. If another program removes a startup entry, it disappears from the list without pressing **F5**. If you enable a service disabled outside PowerOw, confirm whether it should start automatically. Windows policies still apply.
 
 Open the notification area with **Windows+B** and find PowerOw or the hidden icons. Press **Enter** to open the main window or **Shift+F10** for commands such as **Settings…** and **Check for updates**. Uninstall through Windows Settings. This removes the installation directory, its system backups, the service, the PowerOw logon task and shortcuts. Use Restore before uninstalling if you need the system backups.
 
@@ -128,7 +128,7 @@ Mit der Option **PowerOw mit Strg+Umschalt+F9 ein- oder ausblenden** können Sie
 
 Bei aktivem Schutz meldet PowerOw neue Autostarteinträge auch aus dem Infobereich. Mit **Strg+H** öffnen Sie das Aktivitätsprotokoll mit Namen und Speicherort der erkannten Einträge.
 
-Wählen Sie einen Eintrag mit dem Status **In Windows deaktiviert** und drücken Sie **Strg+E** oder wählen Sie **Wieder aktivieren**. **In Windows deaktivieren** ändert den Windows-Schalter für `Run`-Einträge, Autostartordner und unterstützte MSIX/UWP-Aufgaben. Nach einer Änderung in den Windows-Einstellungen aktualisieren Sie die Liste mit **F5**. Bei zuvor außerhalb von PowerOw deaktivierten Diensten bestätigen Sie den automatischen Start. Windows-Richtlinien gelten weiterhin.
+Wählen Sie einen Eintrag mit dem Status **In Windows deaktiviert** und drücken Sie **Strg+E** oder wählen Sie **Wieder aktivieren**. **In Windows deaktivieren** ändert den Windows-Schalter für `Run`-Einträge, Autostartordner und unterstützte MSIX/UWP-Aufgaben. PowerOw prüft die sichtbare Liste etwa alle 20 Sekunden, auch bei pausiertem Schutz. Entfernt ein anderes Programm einen Autostarteintrag, verschwindet er ohne **F5** aus der Liste. Bei zuvor außerhalb von PowerOw deaktivierten Diensten bestätigen Sie den automatischen Start. Windows-Richtlinien gelten weiterhin.
 
 Ein kompaktes Fenster zeigt die Vorbereitung und den Installationsfortschritt. Danach können Sie die Änderungen lesen oder kopieren, PowerOw öffnen oder den Hinweis schließen. PowerOw liest die Version auch bei ausgeschöpftem REST-API-Kontingent aus einer Datei der neuesten GitHub-Veröffentlichung. Bei einem manuellen Update bleiben die aktuellen Einstellungen für den Start bei der Anmeldung und den Schutz erhalten.
 
@@ -148,7 +148,7 @@ PowerOw управляет автозагрузкой Windows. Записи мо
 
 При включённой защите PowerOw сообщает о новых записях автозагрузки и при работе в области уведомлений. **Ctrl+H** открывает журнал с названиями и расположением обнаруженных записей.
 
-Выберите запись со статусом **Отключено в Windows** и нажмите **Ctrl+E** или выберите **Включить снова**. Команда **Отключить в Windows** меняет системный переключатель для записей `Run`, папок автозагрузки и поддерживаемых задач MSIX/UWP. После изменений в параметрах Windows нажмите **F5**. Для служб, отключённых вне PowerOw, подтвердите автоматический запуск. Политики Windows продолжают действовать.
+Выберите запись со статусом **Отключено в Windows** и нажмите **Ctrl+E** или выберите **Включить снова**. Команда **Отключить в Windows** меняет системный переключатель для записей `Run`, папок автозагрузки и поддерживаемых задач MSIX/UWP. PowerOw проверяет открытый список примерно каждые 20 секунд, даже если защита приостановлена. Если другая программа удалит запись автозагрузки, она исчезнет из списка без нажатия **F5**. Для служб, отключённых вне PowerOw, подтвердите автоматический запуск. Политики Windows продолжают действовать.
 
 Одно компактное окно показывает подготовку и ход установки. Затем можно прочитать или скопировать список изменений, открыть PowerOw или закрыть список. PowerOw получает версию из файла последнего выпуска GitHub даже при исчерпании лимита REST API. При обновлении через полный установщик сохраняются текущие параметры запуска при входе и защиты.
 
@@ -168,7 +168,7 @@ U postavkama uključite **Prikaži ili sakrij prozor PowerOw prečacem Ctrl+Shif
 
 Dok je zaštita uključena, PowerOw prikazuje obavijesti o novim unosima automatskog pokretanja i kada radi u području obavijesti. Pritisnite **Ctrl+H** za nazive i lokacije otkrivenih unosa u dnevniku aktivnosti.
 
-Odaberite unos sa stanjem **Onemogućeno u Windowsu** i pritisnite **Ctrl+E** ili odaberite **Ponovo omogući**. Naredba **Onemogući u Windowsu** mijenja postavku sustava Windows za unose `Run`, mape za pokretanje i podržane zadatke MSIX/UWP. Nakon promjene u postavkama sustava Windows pritisnite **F5**. Za usluge onemogućene izvan PowerOwa potvrdite automatsko pokretanje. Pravila sustava Windows i dalje vrijede.
+Odaberite unos sa stanjem **Onemogućeno u Windowsu** i pritisnite **Ctrl+E** ili odaberite **Ponovo omogući**. Naredba **Onemogući u Windowsu** mijenja postavku sustava Windows za unose `Run`, mape za pokretanje i podržane zadatke MSIX/UWP. PowerOw provjerava otvoreni popis otprilike svakih 20 sekundi, čak i kad je zaštita pauzirana. Ako drugi program ukloni stavku automatskog pokretanja, ona će nestati s popisa bez pritiska na **F5**. Za usluge onemogućene izvan PowerOwa potvrdite automatsko pokretanje. Pravila sustava Windows i dalje vrijede.
 
 Isti sažeti prozor prikazuje pripremu i napredak instalacije. Zatim možete pročitati ili kopirati opis promjena, otvoriti PowerOw ili zatvoriti opis. PowerOw čita verziju iz datoteke najnovijeg izdanja na GitHubu i kad je kvota REST API-ja iscrpljena. Ručno ažuriranje zadržava trenutačne postavke pokretanja pri prijavi i zaštite.
 
@@ -188,7 +188,7 @@ Dans les paramètres, cochez **Afficher ou masquer PowerOw avec Ctrl+Maj+F9** po
 
 Lorsque la protection est active, PowerOw signale les nouvelles entrées de démarrage même lorsqu’il reste dans la zone de notification. **Ctrl+H** ouvre le journal d’activité avec le nom et l’emplacement des entrées détectées.
 
-Sélectionnez une entrée à l’état **Désactivée dans Windows** et appuyez sur **Ctrl+E** ou choisissez **Réactiver**. **Désactiver dans Windows** modifie le réglage de Windows pour les entrées `Run`, les dossiers de démarrage et les tâches MSIX/UWP prises en charge. Après un changement dans les paramètres de Windows, appuyez sur **F5**. Pour les services désactivés en dehors de PowerOw, confirmez le démarrage automatique. Les stratégies Windows restent applicables.
+Sélectionnez une entrée à l’état **Désactivée dans Windows** et appuyez sur **Ctrl+E** ou choisissez **Réactiver**. **Désactiver dans Windows** modifie le réglage de Windows pour les entrées `Run`, les dossiers de démarrage et les tâches MSIX/UWP prises en charge. PowerOw vérifie la liste affichée environ toutes les 20 secondes, même lorsque la protection est en pause. Si un autre programme supprime une entrée de démarrage, elle disparaît de la liste sans appuyer sur **F5**. Pour les services désactivés en dehors de PowerOw, confirmez le démarrage automatique. Les stratégies Windows restent applicables.
 
 Une fenêtre compacte affiche la préparation et la progression de l’installation. Vous pouvez ensuite lire ou copier les notes, ouvrir PowerOw ou fermer les notes. PowerOw lit la version dans un fichier de la dernière publication GitHub, même après épuisement du quota de l’API REST. La mise à jour avec l’installateur complet conserve les réglages actuels de lancement à l’ouverture de session et de protection.
 
@@ -208,7 +208,7 @@ En la configuración, activa **Mostrar u ocultar PowerOw con Ctrl+Mayús+F9** pa
 
 Con la protección activa, PowerOw avisa de las nuevas entradas de inicio incluso desde el área de notificación. Pulsa **Ctrl+H** para ver el nombre y la ubicación de cada entrada detectada en el registro de actividad.
 
-Selecciona una entrada con estado **Desactivada en Windows** y pulsa **Ctrl+E** o elige **Volver a activar**. **Desactivar en Windows** cambia el ajuste de Windows para las entradas `Run`, las carpetas de inicio y las tareas MSIX/UWP compatibles. Después de cambiar un ajuste en Windows, pulsa **F5**. Para los servicios desactivados fuera de PowerOw, confirma el inicio automático. Las directivas de Windows siguen vigentes.
+Selecciona una entrada con estado **Desactivada en Windows** y pulsa **Ctrl+E** o elige **Volver a activar**. **Desactivar en Windows** cambia el ajuste de Windows para las entradas `Run`, las carpetas de inicio y las tareas MSIX/UWP compatibles. PowerOw comprueba la lista visible aproximadamente cada 20 segundos, incluso con la protección en pausa. Si otro programa elimina una entrada de inicio, desaparece de la lista sin pulsar **F5**. Para los servicios desactivados fuera de PowerOw, confirma el inicio automático. Las directivas de Windows siguen vigentes.
 
 Una ventana compacta muestra la preparación y el avance de la instalación. Después, puedes leer o copiar las notas, abrir PowerOw o cerrar las notas. PowerOw lee la versión de un archivo de la última publicación de GitHub incluso con la cuota de la API REST agotada. La actualización con el instalador completo conserva los ajustes de inicio de sesión y de protección.
 
@@ -220,7 +220,7 @@ La configuración de UAC de Windows determina si aparece una confirmación adici
 
 启用保护后，即使 PowerOw 在通知区域后台运行，也会报告新添加的启动项。按 **Ctrl+H** 可在活动日志中查看检测到的启动项名称及其位置。
 
-选中标为 **已在 Windows 中禁用** 的启动项，按 **Ctrl+E**，或选择 **重新启用**。**在 Windows 中禁用** 会更改 `Run` 注册表项、启动文件夹和受支持的 MSIX/UWP 任务在 Windows 中的开关。通过 Windows 设置更改后，按 **F5** 刷新列表。对于在 PowerOw 之外禁用的服务，请确认是否设置为自动启动。Windows 策略仍然有效。
+选中标为 **已在 Windows 中禁用** 的启动项，按 **Ctrl+E**，或选择 **重新启用**。**在 Windows 中禁用** 会更改 `Run` 注册表项、启动文件夹和受支持的 MSIX/UWP 任务在 Windows 中的开关。即使暂停保护，PowerOw 也会大约每 20 秒检查一次当前显示的列表。如果其他程序删除了某个启动项，该项会自动从列表消失，无需按 **F5**。对于在 PowerOw 之外禁用的服务，请确认是否设置为自动启动。Windows 策略仍然有效。
 
 PowerOw 用于管理 Windows 启动项。您可以禁用、删除和恢复启动项，也可以启用保护以阻止它们重新出现。下载 `PowerOw-Setup.exe` 后，请核对 SHA-256 校验值并确认管理员权限。选择语言和安装目录，接受 Windows SDK 组件条款，然后选择桌面快捷方式、登录时启动和启动项保护。 [最新版本](https://github.com/proszczok2002/PowerOw/releases/latest)
 

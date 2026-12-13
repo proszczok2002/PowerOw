@@ -3,7 +3,19 @@ using Microsoft.Win32;
 namespace PowerOw;
 
 internal sealed record Inventory(IReadOnlyList<ViewEntry> Items, IReadOnlyCollection<StartupKind> Unavailable, StartupState State,
-    Problem? StateProblem);
+    Problem? StateProblem)
+{
+    internal Inventory KeepUnavailableEntries(Inventory? previous)
+    {
+        if (previous is null || Unavailable.Count == 0)
+            return this;
+
+        var seen = Items.Select(row => row.Entry.Id.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missing = previous.Items.Where(row => row.HasCurrent &&
+            Unavailable.Contains(row.Entry.Id.Kind) && !seen.Contains(row.Entry.Id.Key));
+        return this with { Items = [.. Items, .. missing.Select(row => row with { CanWrite = false })] };
+    }
+}
 
 internal sealed class StartupEngine(StartupScope scope, StateStore store, StartupEngine? account = null, bool applicationsOnly = false)
 {

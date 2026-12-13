@@ -165,7 +165,10 @@ internal sealed class DesktopSession : ApplicationContext
         if (window.Visible && window.WindowState != FormWindowState.Minimized)
             window.Hide();
         else
+        {
             ShowWindow();
+            _ = window.RefreshInBackground();
+        }
     }
 
     private async Task Tick()
@@ -220,13 +223,11 @@ internal sealed class DesktopSession : ApplicationContext
             if (result.blocked > 0)
                 notices.Add(text.Format("BlockedNotice", result.blocked));
             if (notices.Count > 0)
-            {
                 tray?.Notify("PowerOw", string.Join(Environment.NewLine, notices), sound: result.added.Count > 0);
-                if (window.Visible)
-                    await window.RefreshAsync(announce: false);
-            }
             else if (scan && window.Visible && result.problem is { } problem)
                 tray?.Notify("PowerOw", text["Problem." + problem]);
+            if (scan || notices.Count > 0)
+                await window.RefreshInBackground();
         }
         catch (Exception error) when (Faults.Expected(error))
         {
